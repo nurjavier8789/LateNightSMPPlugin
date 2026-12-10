@@ -1,0 +1,34 @@
+roles:
+  default:
+    prefix: "<gray>[Player]</gray> "
+    permissions:
+      - "lnsmpp.command.halo"
+
+  moderator:
+    prefix: "<light_purple>[MOD]</light_purple> "
+    inherit: "default"
+    permissions:
+      - "lnsmpp.admin.manage_role"
+      - "lnsmpp.admin.manage_role.check"
+      - "lnsmpp.admin.manage_role.reload"
+      - "minecraft.command.kick"
+      - "minecraft.command.time"
+      - "minecraft.command.tp"
+      - "minecraft.command.weather"
+      - "minecraft.command.whitelist"
+
+  admin:
+    prefix: "<red>[ADMIN]</red> "
+    inherit: "moderator"
+    permissions:
+      - "lnsmpp.admin.manage_role.set"
+      - "minecraft.command.ban"
+      - "minecraft.command.ban-ip"
+      - "minecraft.command.difficulty"
+      - "minecraft.command.effect"
+      - "minecraft.command.gamemode"
+      - "minecraft.command.gamerule"
+      - "minecraft.command.give"
+      - "minecraft.command.kill"
+      - "minecraft.command.op"
+      - "minecraft.command.stop"
