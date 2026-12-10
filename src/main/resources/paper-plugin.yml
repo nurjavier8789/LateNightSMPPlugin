@@ -1,0 +1,9 @@
+name: LNSMPPlugin
+version: '${version}'
+
+main: id.my.nurjavier1660.LNSMPPlugin.LNSMPPlugin
+api-version: '26.1'
+authors:
+  - nurjavier1660
+description: Official Late Night SMP Plugin
+load: POSTWORLD
