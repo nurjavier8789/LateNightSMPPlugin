@@ -5,14 +5,17 @@ import org.bukkit.entity.Player;
 
 import id.my.nurjavier1660.LNSMPPlugin.managers.RoleManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.DeathManager;
+import id.my.nurjavier1660.LNSMPPlugin.managers.EconomyManager;
 
 public class PlaceholderUtil {
     private final RoleManager roleManager;
     private final DeathManager deathManager;
+    private final EconomyManager economyManager;
 
-    public PlaceholderUtil(RoleManager roleManager, DeathManager deathManager) {
+    public PlaceholderUtil(RoleManager roleManager, DeathManager deathManager, EconomyManager economyManager) {
         this.roleManager = roleManager;
         this.deathManager = deathManager;
+        this.economyManager = economyManager;
     }
 
     public String parse(Player player, String text) {
@@ -28,7 +31,8 @@ public class PlaceholderUtil {
                 .replace("%max_players%", String.valueOf(Bukkit.getMaxPlayers()))
                 .replace("%ping%", formatPing(player.getPing()))
                 .replace("%ingame_time%", formatInGameTime(player.getWorld().getTime()))
-                .replace("%death_count%", String.valueOf(deathManager.getDeaths(player.getUniqueId())));
+                .replace("%death_count%", String.valueOf(deathManager.getDeaths(player.getUniqueId())))
+                .replace("%balance%", economyManager.getFormattedBalance(player.getUniqueId()));
     }
 
     private String formatPing(int ping) {

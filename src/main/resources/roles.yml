@@ -8,6 +8,7 @@ roles:
     prefix: "<light_purple>[MOD]</light_purple> "
     inherit: "default"
     permissions:
+      - "lnsmpp.admin.eco"
       - "lnsmpp.admin.manage_role"
       - "lnsmpp.admin.manage_role.check"
       - "lnsmpp.admin.manage_role.reload"

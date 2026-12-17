@@ -1,5 +1,7 @@
 package id.my.nurjavier1660.LNSMPPlugin;
 
+import java.util.List;
+
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
@@ -8,8 +10,12 @@ import org.bukkit.plugin.java.JavaPlugin;
 import id.my.nurjavier1660.LNSMPPlugin.commands.PingCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.RoleCommand;
 import id.my.nurjavier1660.LNSMPPlugin.managers.DeathManager;
+import id.my.nurjavier1660.LNSMPPlugin.managers.EconomyManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.RoleManager;
 import id.my.nurjavier1660.LNSMPPlugin.commands._MainCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.economy.BalanceCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.economy.EcoCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.economy.PayCommand;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ChatListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.DeathListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.RoleListener;
@@ -21,9 +27,10 @@ import id.my.nurjavier1660.LNSMPPlugin.listeners.ScoreboardListener;
 public final class LNSMPPlugin extends JavaPlugin implements Listener {
     private RoleManager roleManager;
     private DeathManager deathManager;
-    private ServerLinkManager serverLinkManager;
-    private ScoreboardManager scoreboardManager;
+    private EconomyManager economyManager;
     private PlaceholderUtil placeholderUtil;
+    private ScoreboardManager scoreboardManager;
+    private ServerLinkManager serverLinkManager;
 
     @Override
     public void onEnable() {
@@ -31,7 +38,8 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
 
         this.roleManager = new RoleManager(this);
         this.deathManager = new DeathManager(this);
-        this.placeholderUtil = new PlaceholderUtil(roleManager, deathManager);
+        this.economyManager = new EconomyManager(this);
+        this.placeholderUtil = new PlaceholderUtil(roleManager, deathManager, economyManager);
 
         this.serverLinkManager = new ServerLinkManager(this);
         this.serverLinkManager.loadLinks();
@@ -46,6 +54,9 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
 
         registerCommand("ping", "Mengecek latensi koneksi", new PingCommand());
         registerCommand("role", "Mengelola role dan permission pemain", new RoleCommand(roleManager));
+        registerCommand("balance", "Cek saldo", List.of("bal"), new BalanceCommand(economyManager));
+        registerCommand("pay", "Transfer saldo ke pemain lain", new PayCommand(economyManager));
+        registerCommand("eco", "Mengelola saldo pemain (Admin)", new EcoCommand(economyManager));
 
         registerCommand("lnsmpp", "Perintah utama LNSMPP", new _MainCommand(this));
         
@@ -82,6 +93,10 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         if (deathManager != null) {
             deathManager.reload();
         }
+
+        if (economyManager != null) {
+            economyManager.reload();
+        }
     }
 
     public RoleManager getRoleManager() {
@@ -94,5 +109,9 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
 
     public ScoreboardManager getScoreboardManager() {
         return scoreboardManager;
+    }
+
+    public EconomyManager getEconomyManager() {
+        return economyManager;
     }
 }
