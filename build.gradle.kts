@@ -11,7 +11,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.1.2.build.+")
+    compileOnly("io.papermc.paper:paper-api:26.2.build.+")
 }
 
 java {
@@ -35,7 +35,7 @@ tasks {
 
     val copyPlugin by registering(Copy::class) {
         from(jar)
-        into("D:/MinecraftServer26.1.2/plugins")
+        into("D:/MinecraftServer26.2/plugins")
     }
 
     jar {

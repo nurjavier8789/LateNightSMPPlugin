@@ -5,24 +5,49 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import id.my.nurjavier1660.LNSMPPlugin.commands.PingCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.RoleCommand;
+import id.my.nurjavier1660.LNSMPPlugin.managers.DeathManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.RoleManager;
 import id.my.nurjavier1660.LNSMPPlugin.commands._MainCommand;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ChatListener;
+import id.my.nurjavier1660.LNSMPPlugin.listeners.DeathListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.RoleListener;
+import id.my.nurjavier1660.LNSMPPlugin.managers.ScoreboardManager;
+import id.my.nurjavier1660.LNSMPPlugin.managers.ServerLinkManager;
+import id.my.nurjavier1660.LNSMPPlugin.utils.PlaceholderUtil;
+import id.my.nurjavier1660.LNSMPPlugin.listeners.ScoreboardListener;
 
 public final class LNSMPPlugin extends JavaPlugin implements Listener {
     private RoleManager roleManager;
+    private DeathManager deathManager;
+    private ServerLinkManager serverLinkManager;
+    private ScoreboardManager scoreboardManager;
+    private PlaceholderUtil placeholderUtil;
 
     @Override
     public void onEnable() {
+        saveDefaultConfig();
+
         this.roleManager = new RoleManager(this);
+        this.deathManager = new DeathManager(this);
+        this.placeholderUtil = new PlaceholderUtil(roleManager, deathManager);
+
+        this.serverLinkManager = new ServerLinkManager(this);
+        this.serverLinkManager.loadLinks();
+
+        this.scoreboardManager = new ScoreboardManager(this, placeholderUtil);
+        this.scoreboardManager.start();
 
         getServer().getPluginManager().registerEvents(new RoleListener(roleManager), this);
         getServer().getPluginManager().registerEvents(new ChatListener(roleManager), this);
+        getServer().getPluginManager().registerEvents(new DeathListener(deathManager), this);
+        getServer().getPluginManager().registerEvents(new ScoreboardListener(scoreboardManager), this);
 
-        registerCommand("ping", "Pong!", new _MainCommand());
+        registerCommand("ping", "Mengecek latensi koneksi", new PingCommand());
         registerCommand("role", "Mengelola role dan permission pemain", new RoleCommand(roleManager));
+
+        registerCommand("lnsmpp", "Perintah utama LNSMPP", new _MainCommand(this));
         
         getLogger().info("Late Night SMP Plugin is active!");
     }
@@ -39,7 +64,35 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         getLogger().info("Have a nice day!");
     }
 
+    public void reloadAll() {
+        reloadConfig();
+
+        if (serverLinkManager != null) {
+            serverLinkManager.loadLinks();
+        }
+
+        if (roleManager != null) {
+            roleManager.reload();
+        }
+
+        if (scoreboardManager != null) {
+            scoreboardManager.start();
+        }
+
+        if (deathManager != null) {
+            deathManager.reload();
+        }
+    }
+
     public RoleManager getRoleManager() {
         return roleManager;
+    }
+
+    public ServerLinkManager getServerLinkManager() {
+        return serverLinkManager;
+    }
+
+    public ScoreboardManager getScoreboardManager() {
+        return scoreboardManager;
     }
 }

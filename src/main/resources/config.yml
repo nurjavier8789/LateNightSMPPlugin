@@ -1,0 +1,24 @@
+# Welcome to LateNightSMP Plugin config!
+
+server-links:
+  - label: "Discord Server"
+    url: "https://discord.gg/muwrAQfe8r"
+
+  # Server link type: ANNOUNCEMENTS, COMMUNITY, COMMUNITY_GUIDELINES, FEEDBACK, FORUMS, NEWS, REPORT_BUG, STATUS, SUPPORT, WEBSITE
+  - type: "STATUS"
+    url: "https://nurjavier8789.my.id/LNPPublicSheet.html"
+
+scoreboard:
+  enabled: true
+  update-interval: 20
+  title: "<bold><aqua>Late Night SMP</aqua></bold>"
+  # Available Placeholder: %player%, %role%, %role_prefix%, %online%, %max_players%, %ping%, %ingame_time%, %death_count%
+  lines:
+    - "<dark_gray>───────────────</dark_gray>"
+    - "<gray>Pemain: <white>%player%</white>"
+    - "<gray>Role: <aqua>%role%</aqua>"
+    - " "
+    - "<gray>Online: <green>%online%</green><dark_gray>/</dark_gray><gray>%max_players%</gray>"
+    - "<gray>Ping: %ping%</gray>"
+    - "<dark_gray>───────────────</dark_gray>"
+    - "<yellow>nurjavier1660.my.id</yellow>"
