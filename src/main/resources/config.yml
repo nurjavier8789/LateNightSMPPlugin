@@ -9,7 +9,7 @@ server-links:
     url: "https://nurjavier8789.my.id/LNPPublicSheet.html"
 
 scoreboard:
-  enabled: true
+  enabled: false
   update-interval: 20
   title: "<bold><aqua>Late Night SMP</aqua></bold>"
   # Available Placeholder: %player%, %role%, %role_prefix%, %online%, %max_players%, %ping%, %ingame_time%, %death_count%, %balance%
@@ -21,4 +21,4 @@ scoreboard:
     - "<gray>Online: <green>%online%</green><dark_gray>/</dark_gray><gray>%max_players%</gray>"
     - "<gray>Ping: %ping%</gray>"
     - "<dark_gray>───────────────</dark_gray>"
-    - "<yellow>nurjavier1660.my.id</yellow>"
+    - "<yellow>example.com</yellow>"

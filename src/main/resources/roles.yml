@@ -24,6 +24,7 @@ roles:
     permissions:
       - "lnsmpp.admin.manage_role.set"
       - "lnsmpp.admin.reload"
+      - "lnsmpp.admin.shop.bypass"
       - "minecraft.command.ban"
       - "minecraft.command.ban-ip"
       - "minecraft.command.difficulty"
