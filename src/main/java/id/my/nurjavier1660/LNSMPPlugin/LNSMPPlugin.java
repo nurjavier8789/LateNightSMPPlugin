@@ -10,21 +10,22 @@ import org.bukkit.plugin.java.JavaPlugin;
 import id.my.nurjavier1660.LNSMPPlugin.commands.PingCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.RoleCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.ShopCommand;
-import id.my.nurjavier1660.LNSMPPlugin.managers.DeathManager;
-import id.my.nurjavier1660.LNSMPPlugin.managers.EconomyManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.RoleManager;
+import id.my.nurjavier1660.LNSMPPlugin.managers.DeathManager;
 import id.my.nurjavier1660.LNSMPPlugin.commands._MainCommand;
-import id.my.nurjavier1660.LNSMPPlugin.commands.economy.BalanceCommand;
-import id.my.nurjavier1660.LNSMPPlugin.commands.economy.EcoCommand;
-import id.my.nurjavier1660.LNSMPPlugin.commands.economy.PayCommand;
+import id.my.nurjavier1660.LNSMPPlugin.utils.PlaceholderUtil;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ChatListener;
-import id.my.nurjavier1660.LNSMPPlugin.listeners.DeathListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.RoleListener;
+import id.my.nurjavier1660.LNSMPPlugin.listeners.ShopListener;
+import id.my.nurjavier1660.LNSMPPlugin.listeners.DeathListener;
+import id.my.nurjavier1660.LNSMPPlugin.managers.EconomyManager;
+import id.my.nurjavier1660.LNSMPPlugin.listeners.ElytraListener;
 import id.my.nurjavier1660.LNSMPPlugin.managers.ScoreboardManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.ServerLinkManager;
-import id.my.nurjavier1660.LNSMPPlugin.utils.PlaceholderUtil;
+import id.my.nurjavier1660.LNSMPPlugin.commands.economy.EcoCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.economy.PayCommand;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ScoreboardListener;
-import id.my.nurjavier1660.LNSMPPlugin.listeners.ShopListener;
+import id.my.nurjavier1660.LNSMPPlugin.commands.economy.BalanceCommand;
 
 public final class LNSMPPlugin extends JavaPlugin implements Listener {
     private RoleManager roleManager;
@@ -56,6 +57,7 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(new DeathListener(deathManager), this);
         getServer().getPluginManager().registerEvents(new ScoreboardListener(scoreboardManager), this);
         getServer().getPluginManager().registerEvents(shopListener, this);
+        getServer().getPluginManager().registerEvents(new ElytraListener(this), this);
 
         registerCommand("ping", "Mengecek latensi koneksi", new PingCommand());
         registerCommand("role", "Mengelola role dan permission pemain", new RoleCommand(roleManager));

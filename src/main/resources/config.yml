@@ -1,5 +1,8 @@
 # Welcome to LateNightSMP Plugin config!
 
+gameplay:
+  allow-elytra: true
+
 server-links:
   - label: "Discord Server"
     url: "https://discord.gg/muwrAQfe8r"
