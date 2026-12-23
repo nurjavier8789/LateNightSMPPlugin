@@ -23,6 +23,7 @@ public class _MainCommand implements BasicCommand {
 
         subCommands.put("reload", new ReloadCommand(plugin));
         subCommands.put("restartserver", restartServerCommand);
+        subCommands.put("specialitem", new SpecialItemCommand(plugin.getSpecialItemManager()));
     }
 
     public RestartServerCommand getRestartServerCommand() {

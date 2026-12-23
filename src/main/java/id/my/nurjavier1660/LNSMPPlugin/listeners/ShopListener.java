@@ -11,6 +11,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.Chest;
@@ -46,6 +47,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
 import id.my.nurjavier1660.LNSMPPlugin.LNSMPPlugin;
+import id.my.nurjavier1660.LNSMPPlugin.gui.AdminShopMenu;
 import id.my.nurjavier1660.LNSMPPlugin.gui.ShopMenu;
 import id.my.nurjavier1660.LNSMPPlugin.managers.EconomyManager;
 import id.my.nurjavier1660.LNSMPPlugin.utils.MessageUtil;
@@ -63,7 +65,7 @@ public class ShopListener implements Listener {
     private final NamespacedKey KEY_ITEM;
     private final NamespacedKey KEY_ITEM_DATA;
 
-    private enum EditMode { PRICE, AMOUNT }
+    private enum EditMode { PRICE, AMOUNT, TRANSFER_OWNER }
     private record PendingEdit(Location signLocation, EditMode mode) {}
 
     private final Map<UUID, PendingEdit> pendingEdit = new HashMap<>();
@@ -280,6 +282,27 @@ public class ShopListener implements Listener {
             }
 
             boolean success = false;
+            if (player.isSneaking() && player.hasPermission("lnsmpp.admin.shop.bypass")) {
+                String ownerName = Bukkit.getOfflinePlayer(ownerId).getName();
+                if (ownerName == null) {
+                    ownerName = "Unknown";
+                }
+                int stock = countMatchingItems(chest.getInventory(), templateItem);
+                AdminShopMenu adminMenu = new AdminShopMenu(
+                        block.getLocation(),
+                        ownerId,
+                        ownerName,
+                        getItemDisplayName(templateItem),
+                        amount,
+                        shopType,
+                        economyManager.formatRupiah(price),
+                        stock,
+                        chest.getLocation()
+                );
+                player.openInventory(adminMenu.getInventory());
+                return;
+            }
+
             if ("B".equals(shopType)) {
                 if (player.isSneaking()) {
                     sendShopInfoChat(player, ownerId, chest, templateItem, amount, price, shopType);
@@ -399,22 +422,98 @@ public class ShopListener implements Listener {
             pdc.remove(KEY_ITEM);
             pdc.remove(KEY_ITEM_DATA);
 
-            SignSide front = sign.getSide(Side.FRONT);
-            front.line(0, Component.text(""));
-            front.line(1, Component.text("Toko Dihapus", NamedTextColor.RED));
-            front.line(2, Component.text(""));
-            front.line(3, Component.text(""));
-            sign.update();
+            // SignSide front = sign.getSide(Side.FRONT);
+            // front.line(0, Component.text(""));
+            // front.line(1, Component.text("Toko Dihapus", NamedTextColor.RED));
+            // front.line(2, Component.text(""));
+            // front.line(3, Component.text(""));
+            // sign.update();
+            block.setType(Material.AIR);
 
             player.closeInventory();
-            MessageUtil.sendSuccess(player, "Toko berhasil dihapus dari sign.");
+            MessageUtil.sendSuccess(player, "Toko berhasil dihapus.");
+        }
+    }
+
+    @EventHandler
+    public void onAdminMenuClick(InventoryClickEvent event) {
+        if (!(event.getInventory().getHolder() instanceof AdminShopMenu menu)) {
+            return;
+        }
+        event.setCancelled(true);
+
+        if (!(event.getWhoClicked() instanceof Player player)) {
+            return;
+        }
+
+        if (!player.hasPermission("lnsmpp.admin.shop.bypass")) {
+            player.closeInventory();
+            return;
+        }
+
+        Block block = menu.getSignLocation().getBlock();
+        if (!(block.getState() instanceof Sign sign)) {
+            player.closeInventory();
+            return;
+        }
+
+        PersistentDataContainer pdc = sign.getPersistentDataContainer();
+        Chest chest = getAttachedChest(block);
+        int slot = event.getRawSlot();
+
+        if (slot == AdminShopMenu.SLOT_OPEN_CHEST) {
+            player.closeInventory();
+            if (chest != null) {
+                player.openInventory(chest.getInventory());
+            } else {
+                MessageUtil.sendError(player, "Peti toko tidak ditemukan!");
+            }
+        } else if (slot == AdminShopMenu.SLOT_TRANSFER_OWNER) {
+            UUID ownerId = getShopOwner(sign);
+            String currentOwner = (ownerId != null && Bukkit.getOfflinePlayer(ownerId).getName() != null)
+                    ? Bukkit.getOfflinePlayer(ownerId).getName()
+                    : "NamaPemain";
+            player.closeInventory();
+            openAnvilInput(player, sign, EditMode.TRANSFER_OWNER, currentOwner);
+        } else if (slot == AdminShopMenu.SLOT_FORCE_DELETE) {
+            if (event.getClick() != ClickType.SHIFT_LEFT) {
+                MessageUtil.sendWarn(player, "Gunakan Shift + Klik Kiri pada Bedrock untuk menghapus paksa toko ini!");
+                return;
+            }
+
+            UUID ownerId = getShopOwner(sign);
+            String ownerName = (ownerId != null && Bukkit.getOfflinePlayer(ownerId).getName() != null)
+                    ? Bukkit.getOfflinePlayer(ownerId).getName()
+                    : "Unknown";
+
+            pdc.remove(KEY_OWNER);
+            pdc.remove(KEY_TYPE);
+            pdc.remove(KEY_AMOUNT);
+            pdc.remove(KEY_PRICE);
+            pdc.remove(KEY_ITEM);
+            pdc.remove(KEY_ITEM_DATA);
+
+            // SignSide front = sign.getSide(Side.FRONT);
+            // front.line(0, Component.text(""));
+            // front.line(1, Component.text("Toko Dihapus", NamedTextColor.RED));
+            // front.line(2, Component.text("(Admin)", NamedTextColor.DARK_RED));
+            // front.line(3, Component.text(""));
+            // sign.update();
+
+            block.setType(Material.AIR);
+
+            player.closeInventory();
+            MessageUtil.sendSuccess(player, "Toko milik " + ownerName + " berhasil dihapus paksa.");
+            Bukkit.getLogger().info("[AdminShop] " + player.getName() + " menghapus paksa toko milik " + ownerName + " di " + block.getLocation());
         }
     }
 
     private void openAnvilInput(Player player, Sign sign, EditMode mode, String currentValue) {
-        Component title = mode == EditMode.PRICE
-                ? Component.text("Masukkan Harga", NamedTextColor.DARK_GRAY)
-                : Component.text("Masukkan Jumlah (1-64)", NamedTextColor.DARK_GRAY);
+        Component title = switch (mode) {
+            case PRICE -> Component.text("Masukkan Harga", NamedTextColor.DARK_GRAY);
+            case AMOUNT -> Component.text("Masukkan Jumlah (1-64)", NamedTextColor.DARK_GRAY);
+            case TRANSFER_OWNER -> Component.text("Username Pemilik Baru", NamedTextColor.DARK_GRAY);
+        };
 
         ItemStack paper = new ItemStack(Material.PAPER);
         ItemMeta meta = paper.getItemMeta();
@@ -722,6 +821,24 @@ public class ShopListener implements Listener {
             } catch (NumberFormatException e) {
                 MessageUtil.sendError(player, "Input tidak valid! Jumlah harus berupa angka bulat.");
             }
+        } else if (edit.mode() == EditMode.TRANSFER_OWNER) {
+            if (rawInput.isEmpty()) {
+                MessageUtil.sendError(player, "Username tidak boleh kosong.");
+                return;
+            }
+            OfflinePlayer target = Bukkit.getOfflinePlayer(rawInput);
+            if (!target.hasPlayedBefore() && !target.isOnline()) {
+                MessageUtil.sendError(player, "Pemain '" + rawInput + "' belum pernah masuk ke server.");
+                return;
+            }
+
+            String newOwnerName = target.getName() != null ? target.getName() : rawInput;
+            pdc.set(KEY_OWNER, PersistentDataType.STRING, target.getUniqueId().toString());
+            front.line(0, Component.text(newOwnerName, NamedTextColor.AQUA));
+            sign.update();
+
+            MessageUtil.sendSuccess(player, "Kepemilikan toko berhasil dipindahkan ke " + newOwnerName + ".");
+            Bukkit.getLogger().info("[AdminShop] " + player.getName() + " memindahkan toko di " + sign.getLocation() + " ke " + newOwnerName);
         }
     }
 

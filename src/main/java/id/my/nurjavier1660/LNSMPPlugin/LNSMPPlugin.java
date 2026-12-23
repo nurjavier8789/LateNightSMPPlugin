@@ -7,6 +7,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import id.my.nurjavier1660.LNSMPPlugin.commands.CustomCraftCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.LocationCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.PingCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.RoleCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.ShopCommand;
@@ -15,15 +17,19 @@ import id.my.nurjavier1660.LNSMPPlugin.managers.DeathManager;
 import id.my.nurjavier1660.LNSMPPlugin.commands._MainCommand;
 import id.my.nurjavier1660.LNSMPPlugin.utils.PlaceholderUtil;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ChatListener;
+import id.my.nurjavier1660.LNSMPPlugin.listeners.CustomCraftListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.RoleListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ShopListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.TabListener;
+import id.my.nurjavier1660.LNSMPPlugin.listeners.TreeCapicatorListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.DeathListener;
 import id.my.nurjavier1660.LNSMPPlugin.managers.EconomyManager;
+import id.my.nurjavier1660.LNSMPPlugin.managers.LocationManager;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ElytraListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.JoinQuitListener;
 import id.my.nurjavier1660.LNSMPPlugin.managers.ScoreboardManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.ServerLinkManager;
+import id.my.nurjavier1660.LNSMPPlugin.managers.SpecialItemManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.TabManager;
 import id.my.nurjavier1660.LNSMPPlugin.commands.economy.EcoCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.economy.PayCommand;
@@ -39,6 +45,8 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
     private ScoreboardManager scoreboardManager;
     private ServerLinkManager serverLinkManager;
     private TabManager tabManager;
+    private LocationManager locationManager;
+    private SpecialItemManager specialItemManager;
     private _MainCommand mainCommand;
 
     @Override
@@ -52,6 +60,9 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         this.deathManager = new DeathManager(this);
         this.economyManager = new EconomyManager(this);
         this.placeholderUtil = new PlaceholderUtil(roleManager, deathManager, economyManager);
+        this.locationManager = new LocationManager(this);
+        this.specialItemManager = new SpecialItemManager(this);
+        getServer().getPluginManager().registerEvents(new CustomCraftListener(this, specialItemManager), this);
         
         this.serverLinkManager = new ServerLinkManager(this);
         this.serverLinkManager.loadLinks();
@@ -71,6 +82,7 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(new ElytraListener(this), this);
         getServer().getPluginManager().registerEvents(new TabListener(tabManager), this);
         getServer().getPluginManager().registerEvents(new JoinQuitListener(), this);
+        getServer().getPluginManager().registerEvents(new TreeCapicatorListener(specialItemManager), this);
         
         registerCommand("ping", "Mengecek latensi koneksi", new PingCommand());
         registerCommand("role", "Mengelola role dan permission pemain", new RoleCommand(roleManager));
@@ -79,6 +91,16 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         registerCommand("eco", "Mengelola saldo pemain (Admin)", new EcoCommand(economyManager));
         registerCommand("baltop", "Menampilkan peringkat saldo pemain tertinggi", List.of("balancetop"), new BalanceTopCommand(economyManager));
         registerCommand("shop", "Membuat toko Chest Shop lewat command", new ShopCommand(shopListener));
+        registerCommand("craft", "Membuka menu Custom Crafting", new CustomCraftCommand());
+
+        registerCommand("spawn", "Teleport ke titik spawn server", new LocationCommand(locationManager, "spawn"));
+        registerCommand("setspawn", "Mengatur titik spawn server (Admin)", new LocationCommand(locationManager, "setspawn"));
+        registerCommand("lobby", "Teleport ke lobby server", new LocationCommand(locationManager, "lobby"));
+        registerCommand("setlobby", "Mengatur titik lobby server (Admin)", new LocationCommand(locationManager, "setlobby"));
+        registerCommand("warp", "Teleport ke lokasi warp", new LocationCommand(locationManager, "warp"));
+        registerCommand("setwarp", "Membuat atau memperbarui lokasi warp (Admin)", new LocationCommand(locationManager, "setwarp"));
+        registerCommand("delwarp", "Menghapus lokasi warp (Admin)", new LocationCommand(locationManager, "delwarp"));
+        registerCommand("warps", "Menampilkan daftar warp", new LocationCommand(locationManager, "warps"));
 
         registerCommand("lnsmpp", "Perintah utama LNSMPP", this.mainCommand);
         
@@ -108,6 +130,10 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
     public void reloadAll() {
         reloadConfig();
 
+        if (locationManager != null) {
+            locationManager.reload();
+        }
+
         if (serverLinkManager != null) {
             serverLinkManager.loadLinks();
         }
@@ -131,6 +157,14 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         if (tabManager != null) {
             tabManager.start();
         }
+    }
+
+    public SpecialItemManager getSpecialItemManager() {
+        return specialItemManager;
+    }
+
+    public LocationManager getLocationManager() {
+        return locationManager;
     }
 
     public RoleManager getRoleManager() {
