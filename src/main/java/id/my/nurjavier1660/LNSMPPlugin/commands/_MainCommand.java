@@ -16,9 +16,17 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 
 public class _MainCommand implements BasicCommand {
     private final Map<String, BasicCommand> subCommands = new HashMap<>();
+    private final RestartServerCommand restartServerCommand;
 
     public _MainCommand(LNSMPPlugin plugin) {
+        this.restartServerCommand = new RestartServerCommand(plugin);
+
         subCommands.put("reload", new ReloadCommand(plugin));
+        subCommands.put("restartserver", restartServerCommand);
+    }
+
+    public RestartServerCommand getRestartServerCommand() {
+        return restartServerCommand;
     }
 
     @Override

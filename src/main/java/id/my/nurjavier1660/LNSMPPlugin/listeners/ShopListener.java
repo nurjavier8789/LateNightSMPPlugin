@@ -14,6 +14,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.Chest;
+import org.bukkit.block.DoubleChest;
 import org.bukkit.block.Sign;
 import org.bukkit.block.data.type.WallSign;
 import org.bukkit.block.sign.Side;
@@ -24,6 +25,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.block.SignChangeEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.inventory.ClickType;
@@ -34,6 +36,7 @@ import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.MenuType;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
@@ -271,7 +274,7 @@ public class ShopListener implements Listener {
                     player.openInventory(menu.getInventory());
                 } else {
                     updateStockLine(sign, chest.getInventory(), templateItem, amount);
-                    MessageUtil.sendWarn(player, "Shift + Klik Kanan untuk membuka Control Panel toko.");
+                    MessageUtil.sendWarn(player, "Jongkok untuk membuka Control Panel toko.");
                 }
                 return;
             }
@@ -299,17 +302,16 @@ public class ShopListener implements Listener {
 
     @EventHandler
     public void onInventoryClose(InventoryCloseEvent event) {
-        if (event.getView() instanceof AnvilView anvil && event.getPlayer() instanceof Player player) {
-            if (pendingEdit.remove(player.getUniqueId()) != null) {
-                anvil.setItem(0, null);
-                anvil.setItem(1, null);
-                anvil.setItem(2, null);
-            }
-            return;
+        Chest targetChest = null;
+        if (event.getInventory().getHolder() instanceof Chest chest) {
+            targetChest = chest;
+        } else if (event.getInventory().getHolder() instanceof DoubleChest doubleChest
+                && doubleChest.getLeftSide() instanceof Chest left) {
+            targetChest = left;
         }
 
-        if (event.getInventory().getHolder() instanceof Chest chest) {
-            Sign shopSign = getAttachedShopSign(chest.getBlock());
+        if (targetChest != null) {
+            Sign shopSign = getAttachedShopSign(targetChest.getBlock());
             if (shopSign == null) {
                 return;
             }
@@ -323,7 +325,7 @@ public class ShopListener implements Listener {
             ItemStack templateItem = getTemplateItem(pdc, itemName);
             int amount = pdc.getOrDefault(KEY_AMOUNT, PersistentDataType.INTEGER, 1);
             if (templateItem != null) {
-                updateStockLine(shopSign, chest.getInventory(), templateItem, amount);
+                updateStockLine(shopSign, event.getInventory(), templateItem, amount);
             }
         }
     }
@@ -724,6 +726,37 @@ public class ShopListener implements Listener {
     }
 
     @EventHandler
+    public void onBlockPlace(BlockPlaceEvent event) {
+        Block placed = event.getBlockPlaced();
+        if (!(placed.getState() instanceof Chest)) {
+            return;
+        }
+
+        Player player = event.getPlayer();
+        BlockFace[] faces = {BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST};
+
+        for (BlockFace face : faces) {
+            Block neighbor = placed.getRelative(face);
+            if (!(neighbor.getState() instanceof Chest)) {
+                continue;
+            }
+
+            Sign shopSign = getAttachedShopSign(neighbor);
+            if (shopSign == null) {
+                continue;
+            }
+
+            UUID ownerId = getShopOwner(shopSign);
+            if (ownerId != null && !ownerId.equals(player.getUniqueId())
+                    && !player.hasPermission("lnsmpp.admin.shop.bypass")) {
+                event.setCancelled(true);
+                MessageUtil.sendError(player, "Kamu tidak bisa menggabungkan chest ke peti toko milik orang lain!");
+                return;
+            }
+        }
+    }
+
+    @EventHandler
     public void onBlockBreak(BlockBreakEvent event) {
         Block block = event.getBlock();
         Player player = event.getPlayer();
@@ -760,8 +793,14 @@ public class ShopListener implements Listener {
 
     @EventHandler
     public void onHopperMove(InventoryMoveItemEvent event) {
-        if (event.getSource().getHolder() instanceof Chest chest) {
+        InventoryHolder sourceHolder = event.getSource().getHolder();
+        if (sourceHolder instanceof Chest chest) {
             if (getAttachedShopSign(chest.getBlock()) != null) {
+                event.setCancelled(true);
+            }
+        } else if (sourceHolder instanceof DoubleChest doubleChest
+                && doubleChest.getLeftSide() instanceof Chest left) {
+            if (getAttachedShopSign(left.getBlock()) != null) {
                 event.setCancelled(true);
             }
         }
@@ -905,9 +944,34 @@ public class ShopListener implements Listener {
     }
 
     private Sign getAttachedShopSign(Block chestBlock) {
+        if (!(chestBlock.getState() instanceof Chest chest)) {
+            return null;
+        }
+
+        Sign direct = findShopSignOnSingleBlock(chestBlock);
+        if (direct != null) {
+            return direct;
+        }
+
+        InventoryHolder holder = chest.getInventory().getHolder();
+        if (holder instanceof DoubleChest doubleChest) {
+            if (doubleChest.getLeftSide() instanceof Chest left) {
+                Sign leftSign = findShopSignOnSingleBlock(left.getBlock());
+                if (leftSign != null) return leftSign;
+            }
+            if (doubleChest.getRightSide() instanceof Chest right) {
+                Sign rightSign = findShopSignOnSingleBlock(right.getBlock());
+                if (rightSign != null) return rightSign;
+            }
+        }
+
+        return null;
+    }
+
+    private Sign findShopSignOnSingleBlock(Block block) {
         BlockFace[] faces = {BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST};
         for (BlockFace face : faces) {
-            Block relative = chestBlock.getRelative(face);
+            Block relative = block.getRelative(face);
             if (relative.getBlockData() instanceof WallSign wallSign && wallSign.getFacing() == face) {
                 if (relative.getState() instanceof Sign sign && getShopOwner(sign) != null) {
                     return sign;

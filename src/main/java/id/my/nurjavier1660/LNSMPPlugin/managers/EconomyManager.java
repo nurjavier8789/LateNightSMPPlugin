@@ -4,9 +4,14 @@ import java.io.File;
 import java.io.IOException;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -80,6 +85,25 @@ public class EconomyManager {
         setBalance(from, getBalance(from) - amount);
         setBalance(to, getBalance(to) + amount);
         return true;
+    }
+
+    public List<Map.Entry<UUID, Long>> getTopBalances() {
+        List<Map.Entry<UUID, Long>> list = new ArrayList<>();
+        ConfigurationSection section = config.getConfigurationSection("players");
+        if (section == null) {
+            return list;
+        }
+
+        for (String key : section.getKeys(false)) {
+            try {
+                UUID uuid = UUID.fromString(key);
+                long balance = section.getLong(key + ".balance", 0L);
+                list.add(Map.entry(uuid, balance));
+            } catch (IllegalArgumentException ignored) {}
+        }
+
+        list.sort(Map.Entry.<UUID, Long>comparingByValue(Comparator.reverseOrder()));
+        return list;
     }
 
     public String formatRupiah(long amount) {

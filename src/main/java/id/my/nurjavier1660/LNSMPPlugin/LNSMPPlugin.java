@@ -17,15 +17,19 @@ import id.my.nurjavier1660.LNSMPPlugin.utils.PlaceholderUtil;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ChatListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.RoleListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ShopListener;
+import id.my.nurjavier1660.LNSMPPlugin.listeners.TabListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.DeathListener;
 import id.my.nurjavier1660.LNSMPPlugin.managers.EconomyManager;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ElytraListener;
+import id.my.nurjavier1660.LNSMPPlugin.listeners.JoinQuitListener;
 import id.my.nurjavier1660.LNSMPPlugin.managers.ScoreboardManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.ServerLinkManager;
+import id.my.nurjavier1660.LNSMPPlugin.managers.TabManager;
 import id.my.nurjavier1660.LNSMPPlugin.commands.economy.EcoCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.economy.PayCommand;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ScoreboardListener;
 import id.my.nurjavier1660.LNSMPPlugin.commands.economy.BalanceCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.economy.BalanceTopCommand;
 
 public final class LNSMPPlugin extends JavaPlugin implements Listener {
     private RoleManager roleManager;
@@ -34,21 +38,28 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
     private PlaceholderUtil placeholderUtil;
     private ScoreboardManager scoreboardManager;
     private ServerLinkManager serverLinkManager;
+    private TabManager tabManager;
+    private _MainCommand mainCommand;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
 
+        tabManager = new TabManager(this);
+        tabManager.start();
+        
         this.roleManager = new RoleManager(this);
         this.deathManager = new DeathManager(this);
         this.economyManager = new EconomyManager(this);
         this.placeholderUtil = new PlaceholderUtil(roleManager, deathManager, economyManager);
-
+        
         this.serverLinkManager = new ServerLinkManager(this);
         this.serverLinkManager.loadLinks();
 
         this.scoreboardManager = new ScoreboardManager(this, placeholderUtil);
         this.scoreboardManager.start();
+
+        this.mainCommand = new _MainCommand(this);
 
         ShopListener shopListener = new ShopListener(this, economyManager);
 
@@ -58,21 +69,32 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(new ScoreboardListener(scoreboardManager), this);
         getServer().getPluginManager().registerEvents(shopListener, this);
         getServer().getPluginManager().registerEvents(new ElytraListener(this), this);
-
+        getServer().getPluginManager().registerEvents(new TabListener(tabManager), this);
+        getServer().getPluginManager().registerEvents(new JoinQuitListener(), this);
+        
         registerCommand("ping", "Mengecek latensi koneksi", new PingCommand());
         registerCommand("role", "Mengelola role dan permission pemain", new RoleCommand(roleManager));
         registerCommand("balance", "Cek saldo", List.of("bal"), new BalanceCommand(economyManager));
         registerCommand("pay", "Transfer saldo ke pemain lain", new PayCommand(economyManager));
         registerCommand("eco", "Mengelola saldo pemain (Admin)", new EcoCommand(economyManager));
+        registerCommand("baltop", "Menampilkan peringkat saldo pemain tertinggi", List.of("balancetop"), new BalanceTopCommand(economyManager));
         registerCommand("shop", "Membuat toko Chest Shop lewat command", new ShopCommand(shopListener));
 
-        registerCommand("lnsmpp", "Perintah utama LNSMPP", new _MainCommand(this));
+        registerCommand("lnsmpp", "Perintah utama LNSMPP", this.mainCommand);
         
         getLogger().info("Late Night SMP Plugin is active!");
     }
 
     @Override
     public void onDisable() {
+        if (mainCommand != null) {
+            mainCommand.getRestartServerCommand().cancelTask();
+        }
+
+        if (tabManager != null) {
+            tabManager.stop();
+        }
+
         if (roleManager != null) {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 roleManager.removePermissions(player);
@@ -105,6 +127,10 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         if (economyManager != null) {
             economyManager.reload();
         }
+
+        if (tabManager != null) {
+            tabManager.start();
+        }
     }
 
     public RoleManager getRoleManager() {
@@ -121,5 +147,9 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
 
     public EconomyManager getEconomyManager() {
         return economyManager;
+    }
+
+    public TabManager getTabManager() {
+        return tabManager;
     }
 }

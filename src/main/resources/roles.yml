@@ -26,6 +26,7 @@ roles:
       - "lnsmpp.admin.reload"
       - "lnsmpp.admin.shop.bypass"
       - "lnsmpp.admin.elytra.bypass"
+      - "lnsmpp.admin.restartserver"
       - "minecraft.command.ban"
       - "minecraft.command.ban-ip"
       - "minecraft.command.difficulty"

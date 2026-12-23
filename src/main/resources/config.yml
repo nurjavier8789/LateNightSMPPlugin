@@ -25,3 +25,19 @@ scoreboard:
     - "<gray>Ping: %ping%</gray>"
     - "<dark_gray>───────────────</dark_gray>"
     - "<yellow>example.com</yellow>"
+
+tab:
+  enabled: false
+  update-interval-ticks: 40
+  header:
+    - ""
+    - "<aqua><bold>Late Night SMP Indonesia</bold></aqua>"
+    - "<aqua><bold>Season 3</bold></aqua>"
+    - "<gray>Selamat datang, <yellow><player></yellow>!</gray>"
+    - ""
+  footer:
+    - ""
+    - "<gray>Ping:</gray> <green><ping></green> | <gray>TPS:</gray> <green><tps></green>"
+    - "<aqua>Have fun playing!</aqua>"
+    - ""
+  player-list-name: "<gray>[<green><ping>ms</green>]</gray> <white><player></white>"
