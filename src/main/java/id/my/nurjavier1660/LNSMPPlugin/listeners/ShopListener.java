@@ -493,13 +493,6 @@ public class ShopListener implements Listener {
             pdc.remove(KEY_ITEM);
             pdc.remove(KEY_ITEM_DATA);
 
-            // SignSide front = sign.getSide(Side.FRONT);
-            // front.line(0, Component.text(""));
-            // front.line(1, Component.text("Toko Dihapus", NamedTextColor.RED));
-            // front.line(2, Component.text("(Admin)", NamedTextColor.DARK_RED));
-            // front.line(3, Component.text(""));
-            // sign.update();
-
             block.setType(Material.AIR);
 
             player.closeInventory();
@@ -612,7 +605,7 @@ public class ShopListener implements Listener {
         }
 
         if (face != BlockFace.NORTH && face != BlockFace.SOUTH && face != BlockFace.EAST && face != BlockFace.WEST) {
-            MessageUtil.sendError(player, "Arahkan kursor ke sisi samping Chest!");
+            MessageUtil.sendError(player, "Pastikan menghadap sisi samping chest, bukan atasnya chest!");
             return false;
         }
 

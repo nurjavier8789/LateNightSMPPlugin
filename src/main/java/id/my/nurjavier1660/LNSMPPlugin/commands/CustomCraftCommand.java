@@ -4,12 +4,18 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-import id.my.nurjavier1660.LNSMPPlugin.gui.CustomCraftMenu;
+import id.my.nurjavier1660.LNSMPPlugin.listeners.CustomCraftListener;
 import id.my.nurjavier1660.LNSMPPlugin.utils.MessageUtil;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 
 public class CustomCraftCommand implements BasicCommand {
+    private final CustomCraftListener customCraftListener;
+
+    public CustomCraftCommand(CustomCraftListener customCraftListener) {
+        this.customCraftListener = customCraftListener;
+    }
+
     @Override
     public void execute(@NotNull CommandSourceStack stack, @NotNull String[] args) {
         CommandSender sender = stack.getSender();
@@ -17,6 +23,6 @@ public class CustomCraftCommand implements BasicCommand {
             MessageUtil.sendError(sender, "Perintah ini hanya bisa digunakan oleh pemain.");
             return;
         }
-        player.openInventory(new CustomCraftMenu().getInventory());
+        customCraftListener.openCustomCraft(player);
     }
 }

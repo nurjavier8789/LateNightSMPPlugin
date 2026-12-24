@@ -26,6 +26,7 @@ import id.my.nurjavier1660.LNSMPPlugin.listeners.DeathListener;
 import id.my.nurjavier1660.LNSMPPlugin.managers.EconomyManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.LocationManager;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ElytraListener;
+import id.my.nurjavier1660.LNSMPPlugin.listeners.GrapplingHookListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.JoinQuitListener;
 import id.my.nurjavier1660.LNSMPPlugin.managers.ScoreboardManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.ServerLinkManager;
@@ -62,13 +63,14 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         this.placeholderUtil = new PlaceholderUtil(roleManager, deathManager, economyManager);
         this.locationManager = new LocationManager(this);
         this.specialItemManager = new SpecialItemManager(this);
-        getServer().getPluginManager().registerEvents(new CustomCraftListener(this, specialItemManager), this);
         
         this.serverLinkManager = new ServerLinkManager(this);
         this.serverLinkManager.loadLinks();
 
         this.scoreboardManager = new ScoreboardManager(this, placeholderUtil);
         this.scoreboardManager.start();
+
+        CustomCraftListener customCraftListener = new CustomCraftListener(this, specialItemManager);
 
         this.mainCommand = new _MainCommand(this);
 
@@ -83,6 +85,8 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(new TabListener(tabManager), this);
         getServer().getPluginManager().registerEvents(new JoinQuitListener(), this);
         getServer().getPluginManager().registerEvents(new TreeCapicatorListener(specialItemManager), this);
+        getServer().getPluginManager().registerEvents(new GrapplingHookListener(specialItemManager), this);
+        getServer().getPluginManager().registerEvents(customCraftListener, this);
         
         registerCommand("ping", "Mengecek latensi koneksi", new PingCommand());
         registerCommand("role", "Mengelola role dan permission pemain", new RoleCommand(roleManager));
@@ -91,7 +95,7 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         registerCommand("eco", "Mengelola saldo pemain (Admin)", new EcoCommand(economyManager));
         registerCommand("baltop", "Menampilkan peringkat saldo pemain tertinggi", List.of("balancetop"), new BalanceTopCommand(economyManager));
         registerCommand("shop", "Membuat toko Chest Shop lewat command", new ShopCommand(shopListener));
-        registerCommand("craft", "Membuka menu Custom Crafting", new CustomCraftCommand());
+        registerCommand("craft", "Membuka menu Custom Crafting", new CustomCraftCommand(customCraftListener));
 
         registerCommand("spawn", "Teleport ke titik spawn server", new LocationCommand(locationManager, "spawn"));
         registerCommand("setspawn", "Mengatur titik spawn server (Admin)", new LocationCommand(locationManager, "setspawn"));

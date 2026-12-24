@@ -23,7 +23,6 @@ import org.bukkit.inventory.meta.Damageable;
 import id.my.nurjavier1660.LNSMPPlugin.managers.SpecialItemManager;
 
 public class TreeCapicatorListener implements Listener {
-    private static final int MAX_LOGS = 64;
     private static final BlockFace[] NEIGHBORS = {
             BlockFace.UP, BlockFace.DOWN,
             BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST,
@@ -67,7 +66,6 @@ public class TreeCapicatorListener implements Listener {
             maxDamage = dmg.getMaxDamage();
         }
 
-        int brokenCount = 0;
         for (Block log : logs) {
             if (!(tool.getItemMeta() instanceof Damageable dmg)) {
                 break;
@@ -81,29 +79,25 @@ public class TreeCapicatorListener implements Listener {
                 log.breakNaturally(tool);
                 dmg.setDamage(dmg.getDamage() + 1);
                 tool.setItemMeta(dmg);
-                brokenCount++;
             } finally {
                 processing.remove(log);
             }
         }
     }
 
-    private Set<Block> findConnectedLogs(Block start) {
+   private Set<Block> findConnectedLogs(Block start) {
         Set<Block> visited = new HashSet<>();
         Queue<Block> queue = new ArrayDeque<>();
         queue.add(start);
         visited.add(start);
 
-        while (!queue.isEmpty() && visited.size() < MAX_LOGS) {
+        while (!queue.isEmpty()) {
             Block current = queue.poll();
             for (BlockFace face : NEIGHBORS) {
                 Block neighbor = current.getRelative(face);
                 if (!visited.contains(neighbor) && Tag.LOGS.isTagged(neighbor.getType())) {
                     visited.add(neighbor);
                     queue.add(neighbor);
-                    if (visited.size() >= MAX_LOGS) {
-                        break;
-                    }
                 }
             }
         }

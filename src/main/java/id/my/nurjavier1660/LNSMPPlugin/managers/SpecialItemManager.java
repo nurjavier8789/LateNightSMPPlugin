@@ -17,6 +17,7 @@ import net.kyori.adventure.text.format.TextDecoration;
 public class SpecialItemManager {
     private final NamespacedKey KEY_SPECIAL_ITEM;
     public static final String ID_TREECAPICATOR = "treecapicator";
+    public static final String ID_GRAPPLING_HOOK = "grappling_hook";
     public static final int DIAMOND_AXE_DURABILITY = 1561;
 
     public SpecialItemManager(LNSMPPlugin plugin) {
@@ -65,14 +66,61 @@ public class SpecialItemManager {
         return ID_TREECAPICATOR.equals(value);
     }
 
-    public ItemStack getByName(String name) {
-        if (ID_TREECAPICATOR.equalsIgnoreCase(name)) {
-            return createTreecapicator();
+    public ItemStack createGrapplingHook() {
+        ItemStack rod = new ItemStack(Material.FISHING_ROD);
+        ItemMeta meta = rod.getItemMeta();
+
+        if (meta != null) {
+            meta.displayName(Component.text("Grappling Hook", NamedTextColor.GREEN)
+                    .decoration(TextDecoration.ITALIC, false));
+
+            meta.lore(List.of(
+                    Component.text("Travel around in style using", NamedTextColor.GRAY)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("this Grappling Hook.", NamedTextColor.GRAY)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text(" "),
+                    Component.text("Cooldown: ", NamedTextColor.DARK_GRAY)
+                            .append(Component.text("2s", NamedTextColor.GREEN))
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("UNCOMMON", NamedTextColor.GREEN, TextDecoration.BOLD)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+
+            meta.setUnbreakable(true);
+
+            meta.getPersistentDataContainer().set(KEY_SPECIAL_ITEM, PersistentDataType.STRING, ID_GRAPPLING_HOOK);
+            rod.setItemMeta(meta);
         }
-        return null;
+
+        return rod;
+    }
+
+    public boolean isSpecialItem(ItemStack item, String expectedId) {
+        if (item == null || item.getType().isAir()) {
+            return false;
+        }
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) {
+            return false;
+        }
+        String value = meta.getPersistentDataContainer().get(KEY_SPECIAL_ITEM, PersistentDataType.STRING);
+        return expectedId.equals(value);
+    }
+
+    public boolean isGrapplingHook(ItemStack item) {
+        return isSpecialItem(item, ID_GRAPPLING_HOOK);
+    }
+
+    public ItemStack getByName(String name) {
+        return switch (name.toLowerCase()) {
+            case ID_TREECAPICATOR -> createTreecapicator();
+            case ID_GRAPPLING_HOOK -> createGrapplingHook();
+            default -> null;
+        };
     }
 
     public List<String> getItemNames() {
-        return List.of(ID_TREECAPICATOR);
+        return List.of(ID_TREECAPICATOR, ID_GRAPPLING_HOOK);
     }
 }

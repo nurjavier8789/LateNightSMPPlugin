@@ -20,9 +20,12 @@ public class CustomCraftMenu implements InventoryHolder {
             19, 20, 21,
             28, 29, 30
     };
+    public static final int[] QUICK_CRAFT_SLOTS = {16, 25, 34};
     public static final int SLOT_CENTER = 20;
-    public static final int SLOT_RESULT = 24;
+    public static final int SLOT_RESULT = 23;
     public static final int SLOT_CLOSE = 49;
+    public static final int SLOT_LEGACY_TABLE = 45;
+    public static final int SLOT_MORE_CRAFTS = 26;
 
     private final Inventory inventory;
 
@@ -42,10 +45,33 @@ public class CustomCraftMenu implements InventoryHolder {
             inventory.setItem(slot, null);
         }
 
+        clearQuickCraftSlots();
+
+        ItemStack crafterBtn = createItem(
+                Material.CRAFTER,
+                Component.text("Lihat Semua Resep", NamedTextColor.AQUA),
+                List.of(
+                        Component.text("Klik untuk melihat daftar lengkap", NamedTextColor.GRAY),
+                        Component.text("semua item yang bisa di-craft dari", NamedTextColor.GRAY),
+                        Component.text("bahan di inventory kamu.", NamedTextColor.GRAY)
+                )
+        );
+        inventory.setItem(SLOT_MORE_CRAFTS, crafterBtn);
+
         ItemStack redFiller = createItem(Material.RED_STAINED_GLASS_PANE, Component.text(" "), null);
         for (int i = 45; i < 54; i++) {
             inventory.setItem(i, redFiller);
         }
+
+        ItemStack legacyBtn = createItem(
+                Material.CRAFTING_TABLE,
+                Component.text("Legacy Crafting Table", NamedTextColor.GOLD),
+                List.of(
+                        Component.text("Klik untuk membuka tampilan", NamedTextColor.GRAY),
+                        Component.text("Crafting Table vanilla biasa.", NamedTextColor.GRAY)
+                )
+        );
+        inventory.setItem(SLOT_LEGACY_TABLE, legacyBtn);
 
         ItemStack closeBtn = createItem(
                 Material.BARRIER,
@@ -81,6 +107,21 @@ public class CustomCraftMenu implements InventoryHolder {
             preview.setItemMeta(meta);
         }
         inventory.setItem(SLOT_RESULT, preview);
+    }
+
+    public void clearQuickCraftSlots() {
+        ItemStack whiteGlass = createItem(
+                Material.WHITE_STAINED_GLASS_PANE,
+                Component.text("Quick Crafting Slot", NamedTextColor.WHITE),
+                List.of(Component.text("Otomatis menampilkan resep yang bisa dibuat.", NamedTextColor.GRAY))
+        );
+        for (int slot : QUICK_CRAFT_SLOTS) {
+            inventory.setItem(slot, whiteGlass);
+        }
+    }
+
+    public void setQuickCraftSlot(int slot, ItemStack previewItem, int craftableCount, java.util.Map<Material, Integer> cost) {
+        inventory.setItem(slot, QuickCraftCatalogMenu.buildQuickCraftLoreItem(previewItem, craftableCount, cost));
     }
 
     private ItemStack createItem(Material mat, Component name, List<Component> lore) {
