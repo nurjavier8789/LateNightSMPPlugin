@@ -13,6 +13,7 @@ roles:
       - "lnsmpp.admin.manage_role.check"
       - "lnsmpp.admin.manage_role.reload"
       - "lnsmpp.admin.warp"
+      - "lnsmpp.chat.mod"
       - "minecraft.command.kick"
       - "minecraft.command.time"
       - "minecraft.command.tp"

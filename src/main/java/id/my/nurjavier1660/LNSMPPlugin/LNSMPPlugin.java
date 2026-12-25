@@ -7,12 +7,15 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import id.my.nurjavier1660.LNSMPPlugin.commands.ChatCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.CustomCraftCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.LocationCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.PingCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.RoleCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.ShopCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.ShoutCommand;
 import id.my.nurjavier1660.LNSMPPlugin.managers.RoleManager;
+import id.my.nurjavier1660.LNSMPPlugin.managers.ChatChannelManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.DeathManager;
 import id.my.nurjavier1660.LNSMPPlugin.commands._MainCommand;
 import id.my.nurjavier1660.LNSMPPlugin.utils.PlaceholderUtil;
@@ -48,6 +51,7 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
     private TabManager tabManager;
     private LocationManager locationManager;
     private SpecialItemManager specialItemManager;
+    private ChatChannelManager chatChannelManager;
     private _MainCommand mainCommand;
 
     @Override
@@ -63,6 +67,7 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         this.placeholderUtil = new PlaceholderUtil(roleManager, deathManager, economyManager);
         this.locationManager = new LocationManager(this);
         this.specialItemManager = new SpecialItemManager(this);
+        this.chatChannelManager = new ChatChannelManager();
         
         this.serverLinkManager = new ServerLinkManager(this);
         this.serverLinkManager.loadLinks();
@@ -76,8 +81,10 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
 
         ShopListener shopListener = new ShopListener(this, economyManager);
 
+        ChatListener chatListener = new ChatListener(roleManager, chatChannelManager);
+
         getServer().getPluginManager().registerEvents(new RoleListener(roleManager), this);
-        getServer().getPluginManager().registerEvents(new ChatListener(roleManager), this);
+        getServer().getPluginManager().registerEvents(chatListener, this);
         getServer().getPluginManager().registerEvents(new DeathListener(deathManager), this);
         getServer().getPluginManager().registerEvents(new ScoreboardListener(scoreboardManager), this);
         getServer().getPluginManager().registerEvents(shopListener, this);
@@ -105,6 +112,9 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         registerCommand("setwarp", "Membuat atau memperbarui lokasi warp (Admin)", new LocationCommand(locationManager, "setwarp"));
         registerCommand("delwarp", "Menghapus lokasi warp (Admin)", new LocationCommand(locationManager, "delwarp"));
         registerCommand("warps", "Menampilkan daftar warp", new LocationCommand(locationManager, "warps"));
+
+        registerCommand("chat", "Mengganti channel chat atau mengirim pesan ke channel tertentu", new ChatCommand(chatChannelManager, chatListener));
+        registerCommand("shout", "Mengirim pesan ke seluruh world", new ShoutCommand(chatListener));
 
         registerCommand("lnsmpp", "Perintah utama LNSMPP", this.mainCommand);
         
