@@ -16,9 +16,11 @@ import id.my.nurjavier1660.LNSMPPlugin.commands.ShopCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.ShoutCommand;
 import id.my.nurjavier1660.LNSMPPlugin.managers.RoleManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.ChatChannelManager;
+import id.my.nurjavier1660.LNSMPPlugin.managers.CountdownManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.DeathManager;
 import id.my.nurjavier1660.LNSMPPlugin.commands._MainCommand;
 import id.my.nurjavier1660.LNSMPPlugin.utils.PlaceholderUtil;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ChatListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.CustomCraftListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.RoleListener;
@@ -31,6 +33,7 @@ import id.my.nurjavier1660.LNSMPPlugin.managers.LocationManager;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ElytraListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.GrapplingHookListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.JoinQuitListener;
+import id.my.nurjavier1660.LNSMPPlugin.listeners.LeafBroomListener;
 import id.my.nurjavier1660.LNSMPPlugin.managers.ScoreboardManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.ServerLinkManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.SpecialItemManager;
@@ -52,6 +55,7 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
     private LocationManager locationManager;
     private SpecialItemManager specialItemManager;
     private ChatChannelManager chatChannelManager;
+    private CountdownManager countdownManager;
     private _MainCommand mainCommand;
 
     @Override
@@ -60,28 +64,30 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
 
         tabManager = new TabManager(this);
         tabManager.start();
+
+        this.countdownManager = new CountdownManager(this);
+        this.countdownManager.startTask();
         
         this.roleManager = new RoleManager(this);
         this.deathManager = new DeathManager(this);
         this.economyManager = new EconomyManager(this);
-        this.placeholderUtil = new PlaceholderUtil(roleManager, deathManager, economyManager);
         this.locationManager = new LocationManager(this);
         this.specialItemManager = new SpecialItemManager(this);
         this.chatChannelManager = new ChatChannelManager();
         
         this.serverLinkManager = new ServerLinkManager(this);
         this.serverLinkManager.loadLinks();
+        
+        this.placeholderUtil = new PlaceholderUtil(roleManager, deathManager, economyManager, countdownManager);
 
         this.scoreboardManager = new ScoreboardManager(this, placeholderUtil);
         this.scoreboardManager.start();
-
+        
         CustomCraftListener customCraftListener = new CustomCraftListener(this, specialItemManager);
-
-        this.mainCommand = new _MainCommand(this);
-
         ShopListener shopListener = new ShopListener(this, economyManager);
-
         ChatListener chatListener = new ChatListener(roleManager, chatChannelManager);
+        
+        this.mainCommand = new _MainCommand(this);
 
         getServer().getPluginManager().registerEvents(new RoleListener(roleManager), this);
         getServer().getPluginManager().registerEvents(chatListener, this);
@@ -90,9 +96,10 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(shopListener, this);
         getServer().getPluginManager().registerEvents(new ElytraListener(this), this);
         getServer().getPluginManager().registerEvents(new TabListener(tabManager), this);
-        getServer().getPluginManager().registerEvents(new JoinQuitListener(), this);
+        getServer().getPluginManager().registerEvents(new JoinQuitListener(this), this);
         getServer().getPluginManager().registerEvents(new TreeCapicatorListener(specialItemManager), this);
         getServer().getPluginManager().registerEvents(new GrapplingHookListener(specialItemManager), this);
+        getServer().getPluginManager().registerEvents(new LeafBroomListener(specialItemManager), this);
         getServer().getPluginManager().registerEvents(customCraftListener, this);
         
         registerCommand("ping", "Mengecek latensi koneksi", new PingCommand());
@@ -116,7 +123,12 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         registerCommand("chat", "Mengganti channel chat atau mengirim pesan ke channel tertentu", new ChatCommand(chatChannelManager, chatListener));
         registerCommand("shout", "Mengirim pesan ke seluruh world", new ShoutCommand(chatListener));
 
-        registerCommand("lnsmpp", "Perintah utama LNSMPP", this.mainCommand);
+        this.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            event.registrar().register(
+                    this.mainCommand.buildBrigadier().build(),
+                    "Perintah utama LNSMPP"
+            );
+        });
         
         getLogger().info("Late Night SMP Plugin is active!");
     }
@@ -137,12 +149,20 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
             }
         }
 
+        if (countdownManager != null) {
+            countdownManager.stopTask();
+        }
+
         getLogger().info("Late Night SMP Plugin is disabled!");
         getLogger().info("Have a nice day!");
     }
 
     public void reloadAll() {
         reloadConfig();
+
+        if (countdownManager != null) {
+            countdownManager.load();
+        }
 
         if (locationManager != null) {
             locationManager.reload();
@@ -171,6 +191,10 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         if (tabManager != null) {
             tabManager.start();
         }
+    }
+
+    public CountdownManager getCountdownManager() {
+        return countdownManager;
     }
 
     public SpecialItemManager getSpecialItemManager() {

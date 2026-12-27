@@ -30,6 +30,7 @@ roles:
       - "lnsmpp.admin.elytra.bypass"
       - "lnsmpp.admin.restartserver"
       - "lnsmpp.admin.specialitem"
+      - "lnsmpp.admin.countdown"
       - "minecraft.command.ban"
       - "minecraft.command.ban-ip"
       - "minecraft.command.difficulty"

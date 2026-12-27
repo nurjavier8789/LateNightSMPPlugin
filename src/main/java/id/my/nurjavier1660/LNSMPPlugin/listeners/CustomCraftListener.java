@@ -291,6 +291,17 @@ public class CustomCraftListener implements Listener {
                     return;
                 }
 
+                if (isValidLeafBroomRecipe(topInv)) {
+                    for (int slot : CustomCraftMenu.GRID_SLOTS) {
+                        topInv.setItem(slot, null);
+                    }
+                    giveOrDrop(player, specialItemManager.createLeafBroom());
+                    menu.setInvalidResult();
+                    MessageUtil.sendSuccess(player, "Berhasil membuat Leaf Broom!");
+                    updateQuickCraft(menu, player);
+                    return;
+                }
+
                 Recipe vanillaRecipe = findVanillaRecipe(topInv, player);
                 if (vanillaRecipe != null) {
                     int timesToCraft = bulk ? getMaxCraftTimesFromGrid(topInv) : 1;
@@ -390,6 +401,17 @@ public class CustomCraftListener implements Listener {
             ));
         }
 
+        if (countMaterial(pInv, Material.STICK) >= 2
+                && countMaterial(pInv, Material.STRING) >= 128
+                && countMaterial(pInv, Material.SUGAR_CANE) >= 192) {
+            available.add(new QuickCraftEntry(
+                    specialItemManager.createLeafBroom(),
+                    Map.of(Material.STICK, 2, Material.STRING, 128, Material.SUGAR_CANE, 192),
+                    true,
+                    "2x stick, 128x string, 192x sugar cane"
+            ));
+        }
+
         for (QuickCraftEntry entry : cachedRecipes) {
             boolean enough = true;
             for (Map.Entry<Material, Integer> cost : entry.cost().entrySet()) {
@@ -470,6 +492,11 @@ public class CustomCraftListener implements Listener {
             menu.setValidResult(specialItemManager.createGrapplingHook());
             return;
         }
+        if (isValidLeafBroomRecipe(inv)) {
+            menu.setValidResult(specialItemManager.createLeafBroom());
+            return;
+        }
+
         Recipe vanillaRecipe = findVanillaRecipe(inv, player);
         if (vanillaRecipe != null) {
             menu.setValidResult(vanillaRecipe.getResult());
@@ -513,6 +540,20 @@ public class CustomCraftListener implements Listener {
                 && isEmpty(inv.getItem(slots[6]))
                 && isEmpty(inv.getItem(slots[7]))
                 && isItem(inv.getItem(slots[8]), Material.STICK, 1);
+    }
+
+    private boolean isValidLeafBroomRecipe(Inventory inv) {
+        int[] slots = CustomCraftMenu.GRID_SLOTS;
+
+        return isEmpty(inv.getItem(slots[0]))
+                && isItem(inv.getItem(slots[1]), Material.STICK, 1)
+                && isEmpty(inv.getItem(slots[2]))
+                && isItem(inv.getItem(slots[3]), Material.STRING, 64)
+                && isItem(inv.getItem(slots[4]), Material.STICK, 1)
+                && isItem(inv.getItem(slots[5]), Material.STRING, 64)
+                && isItem(inv.getItem(slots[6]), Material.SUGAR_CANE, 64)
+                && isItem(inv.getItem(slots[7]), Material.SUGAR_CANE, 64)
+                && isItem(inv.getItem(slots[8]), Material.SUGAR_CANE, 64);
     }
 
     private boolean isItem(ItemStack item, Material mat, int amount) {

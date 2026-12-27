@@ -4,6 +4,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import id.my.nurjavier1660.LNSMPPlugin.managers.RoleManager;
+import id.my.nurjavier1660.LNSMPPlugin.managers.CountdownManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.DeathManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.EconomyManager;
 
@@ -11,11 +12,13 @@ public class PlaceholderUtil {
     private final RoleManager roleManager;
     private final DeathManager deathManager;
     private final EconomyManager economyManager;
+    private final CountdownManager countdownManager;
 
-    public PlaceholderUtil(RoleManager roleManager, DeathManager deathManager, EconomyManager economyManager) {
+    public PlaceholderUtil(RoleManager roleManager, DeathManager deathManager, EconomyManager economyManager, CountdownManager countdownManager) {
         this.roleManager = roleManager;
         this.deathManager = deathManager;
         this.economyManager = economyManager;
+        this.countdownManager = countdownManager;
     }
 
     public String parse(Player player, String text) {
@@ -32,7 +35,9 @@ public class PlaceholderUtil {
                 .replace("%ping%", formatPing(player.getPing()))
                 .replace("%ingame_time%", formatInGameTime(player.getWorld().getTime()))
                 .replace("%death_count%", String.valueOf(deathManager.getDeaths(player.getUniqueId())))
-                .replace("%balance%", economyManager.getFormattedBalance(player.getUniqueId()));
+                .replace("%balance%", economyManager.getFormattedBalance(player.getUniqueId()))
+                .replace("%countdown%", countdownManager.getPlaceholderTime())
+                .replace("%countdown_name%", countdownManager.getPlaceholderName());
     }
 
     private String formatPing(int ping) {

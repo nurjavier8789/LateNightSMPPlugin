@@ -1,5 +1,6 @@
 package id.my.nurjavier1660.LNSMPPlugin.managers;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.bukkit.Bukkit;
@@ -32,10 +33,10 @@ public class ScoreboardManager {
     private String rawTitle;
     private List<String> rawLines;
 
-public ScoreboardManager(JavaPlugin plugin, PlaceholderUtil placeholderUtil) {
-    this.plugin = plugin;
-    this.placeholderUtil = placeholderUtil;
-}
+    public ScoreboardManager(JavaPlugin plugin, PlaceholderUtil placeholderUtil) {
+        this.plugin = plugin;
+        this.placeholderUtil = placeholderUtil;
+    }
 
     public void start() {
         stop();
@@ -101,15 +102,113 @@ public ScoreboardManager(JavaPlugin plugin, PlaceholderUtil placeholderUtil) {
             scoreboard.resetScores(entry);
         }
 
-        int scoreValue = rawLines.size();
-        for (int i = 0; i < rawLines.size(); i++) {
-            String line = placeholderUtil.parse(player, rawLines.get(i));
+        List<String> finalLines = new ArrayList<>();
+        for (String rawLine : rawLines) {
+            String evaluated = evaluateCondition(player, rawLine);
+            if (evaluated == null) {
+                continue;
+            }
+            finalLines.add(placeholderUtil.parse(player, evaluated));
+        }
+
+        int scoreValue = finalLines.size();
+        for (int i = 0; i < finalLines.size(); i++) {
+            String line = finalLines.get(i);
 
             String uniqueEntry = "§" + i;
             Score score = objective.getScore(uniqueEntry);
             score.setScore(scoreValue--);
             score.customName(miniMessage.deserialize(line));
         }
+    }
+
+    private String evaluateCondition(Player player, String rawLine) {
+        if (!rawLine.startsWith("[if:")) {
+            return rawLine;
+        }
+
+        int closeBracket = rawLine.indexOf(']');
+        if (closeBracket == -1) {
+            return rawLine;
+        }
+
+        String condition = rawLine.substring(4, closeBracket).trim();
+        String content = rawLine.substring(closeBracket + 1);
+
+        return checkCondition(player, condition) ? content : null;
+    }
+
+    private boolean checkCondition(Player player, String condition) {
+        // OR (||) — cocok untuk rentang yang melewati tengah malam: ingame_time>=18:00||ingame_time<=04:59
+        if (condition.contains("||")) {
+            for (String part : condition.split("\\|\\|")) {
+                if (checkSingleCondition(player, part.trim())) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // AND (&&) — cocok untuk rentang biasa: ingame_time>=05:00&&ingame_time<=17:59
+        if (condition.contains("&&")) {
+            for (String part : condition.split("&&")) {
+                if (!checkSingleCondition(player, part.trim())) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        return checkSingleCondition(player, condition);
+    }
+
+    private boolean checkSingleCondition(Player player, String condition) {
+        String[] operators = {"==", "!=", ">=", "<=", ">", "<"};
+        for (String op : operators) {
+            int idx = condition.indexOf(op);
+            if (idx != -1) {
+                String left = condition.substring(0, idx).trim();
+                String right = condition.substring(idx + op.length()).trim();
+
+                String cleanLeft = placeholderUtil.parse(player, "%" + left + "%")
+                        .replaceAll("<[^>]*>", "")
+                        .trim();
+
+                if (op.equals("==")) return cleanLeft.equalsIgnoreCase(right);
+                if (op.equals("!=")) return !cleanLeft.equalsIgnoreCase(right);
+
+                try {
+                    double numLeft = Double.parseDouble(cleanLeft.replaceAll("[^0-9.-]", ""));
+                    double numRight = Double.parseDouble(right.replaceAll("[^0-9.-]", ""));
+                    return switch (op) {
+                        case ">=" -> numLeft >= numRight;
+                        case "<=" -> numLeft <= numRight;
+                        case ">" -> numLeft > numRight;
+                        case "<" -> numLeft < numRight;
+                        default -> false;
+                    };
+                } catch (NumberFormatException e) {
+                    int cmp = cleanLeft.compareToIgnoreCase(right);
+                    return switch (op) {
+                        case ">=" -> cmp >= 0;
+                        case "<=" -> cmp <= 0;
+                        case ">" -> cmp > 0;
+                        case "<" -> cmp < 0;
+                        default -> false;
+                    };
+                }
+            }
+        }
+
+        boolean negate = condition.startsWith("!");
+        String placeholderName = negate ? condition.substring(1).trim() : condition;
+
+        String parsedValue = placeholderUtil.parse(player, "%" + placeholderName + "%").trim();
+        boolean hasValue = !parsedValue.isEmpty()
+                && !parsedValue.equalsIgnoreCase("false")
+                && !parsedValue.equals("0");
+
+        return negate ? !hasValue : hasValue;
     }
 
     public void clearScoreboard(Player player) {

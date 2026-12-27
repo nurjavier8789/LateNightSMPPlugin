@@ -16,8 +16,11 @@ import net.kyori.adventure.text.format.TextDecoration;
 
 public class SpecialItemManager {
     private final NamespacedKey KEY_SPECIAL_ITEM;
+
     public static final String ID_TREECAPICATOR = "treecapicator";
     public static final String ID_GRAPPLING_HOOK = "grappling_hook";
+    public static final String ID_LEAF_BROOM = "leaf_broom";
+
     public static final int DIAMOND_AXE_DURABILITY = 1561;
 
     public SpecialItemManager(LNSMPPlugin plugin) {
@@ -96,6 +99,42 @@ public class SpecialItemManager {
         return rod;
     }
 
+    public ItemStack createLeafBroom() {
+        ItemStack broom = new ItemStack(Material.BRUSH);
+        ItemMeta meta = broom.getItemMeta();
+
+        if (meta != null) {
+            meta.displayName(Component.text("Leaf Broom", NamedTextColor.GREEN)
+                    .decoration(TextDecoration.ITALIC, false));
+
+            meta.lore(List.of(
+                    Component.text("Ability: Sweep ", NamedTextColor.GOLD)
+                            .append(Component.text("RIGHT CLICK", NamedTextColor.YELLOW, TextDecoration.BOLD))
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Menyapu dan menghapus seluruh", NamedTextColor.GRAY)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Leaf Litter di sekitar dalam radius 8 blok.", NamedTextColor.GRAY)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text(" "),
+                    Component.text("Cooldown: ", NamedTextColor.DARK_GRAY)
+                            .append(Component.text("1s", NamedTextColor.GREEN))
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("UNCOMMON", NamedTextColor.GREEN, TextDecoration.BOLD)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+
+            meta.setUnbreakable(true);
+            meta.getPersistentDataContainer().set(KEY_SPECIAL_ITEM, PersistentDataType.STRING, ID_LEAF_BROOM);
+            broom.setItemMeta(meta);
+        }
+
+        return broom;
+    }
+
+    public boolean isLeafBroom(ItemStack item) {
+        return isSpecialItem(item, ID_LEAF_BROOM);
+    }
+
     public boolean isSpecialItem(ItemStack item, String expectedId) {
         if (item == null || item.getType().isAir()) {
             return false;
@@ -116,11 +155,12 @@ public class SpecialItemManager {
         return switch (name.toLowerCase()) {
             case ID_TREECAPICATOR -> createTreecapicator();
             case ID_GRAPPLING_HOOK -> createGrapplingHook();
+            case ID_LEAF_BROOM -> createLeafBroom();
             default -> null;
         };
     }
 
     public List<String> getItemNames() {
-        return List.of(ID_TREECAPICATOR, ID_GRAPPLING_HOOK);
+        return List.of(ID_TREECAPICATOR, ID_GRAPPLING_HOOK, ID_LEAF_BROOM);
     }
 }
