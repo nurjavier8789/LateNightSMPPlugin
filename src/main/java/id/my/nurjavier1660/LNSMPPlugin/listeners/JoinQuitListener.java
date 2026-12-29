@@ -10,19 +10,22 @@ import org.bukkit.event.player.PlayerQuitEvent;
 
 import id.my.nurjavier1660.LNSMPPlugin.LNSMPPlugin;
 import id.my.nurjavier1660.LNSMPPlugin.managers.FlyManager;
+import id.my.nurjavier1660.LNSMPPlugin.managers.TpaManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.VanishManager;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 
 public class JoinQuitListener implements Listener {
     private VanishManager vanishManager;
     private FlyManager flyManager;
+    private TpaManager tpaManager;
 
     private final MiniMessage mm = MiniMessage.miniMessage();
     private LNSMPPlugin plugin;
 
-    public JoinQuitListener(LNSMPPlugin plugin, VanishManager vanishManager, FlyManager flyManager) {
+    public JoinQuitListener(LNSMPPlugin plugin, VanishManager vanishManager, FlyManager flyManager, TpaManager tpaManager) {
         this.vanishManager = vanishManager;
         this.flyManager = flyManager;
+        this.tpaManager = tpaManager;
         this.plugin = plugin;
     }
 
@@ -57,6 +60,8 @@ public class JoinQuitListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onPlayerQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
+
+        tpaManager.handleQuit(event.getPlayer());
 
         if (vanishManager.isVanished(event.getPlayer())) {
             event.quitMessage(null);

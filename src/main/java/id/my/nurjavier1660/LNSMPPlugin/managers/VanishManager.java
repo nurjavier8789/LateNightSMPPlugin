@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -80,16 +81,19 @@ public class VanishManager {
         }
     }
 
+    @SuppressWarnings("deprecation")
     private void applyVanishState(Player player) {
         player.setCollidable(false);
         player.setCanPickupItems(false);
         player.setInvulnerable(true);
+        player.setMetadata("vanished", new FixedMetadataValue(plugin, true));
     }
 
     private void clearVanishState(Player player) {
         player.setCollidable(true);
         player.setCanPickupItems(true);
         player.setInvulnerable(false);
+        player.removeMetadata("vanished", plugin);
     }
 
     public void handleJoin(Player joiningPlayer) {

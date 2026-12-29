@@ -1,4 +1,4 @@
-package id.my.nurjavier1660.LNSMPPlugin.commands;
+package id.my.nurjavier1660.LNSMPPlugin.commands.home;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;

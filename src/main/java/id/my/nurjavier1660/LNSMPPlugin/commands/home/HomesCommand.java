@@ -1,4 +1,4 @@
-package id.my.nurjavier1660.LNSMPPlugin.commands;
+package id.my.nurjavier1660.LNSMPPlugin.commands.home;
 
 import java.util.Collection;
 import java.util.List;

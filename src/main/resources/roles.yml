@@ -1,3 +1,5 @@
+# Here you can custom the permission node and manage role in your server
+
 roles:
   default:
     prefix: "<gray>[Player]</gray> "
@@ -7,6 +9,13 @@ roles:
       - "lnsmpp.home"
       - "lnsmpp.sethome"
       - "lnsmpp.delhome"
+      - "lnsmpp.tpa"
+      - "lnsmpp.tpacancel"
+      - "lnsmpp.tpahere"
+      - "lnsmpp.tpaccept"
+      - "lnsmpp.tpdeny"
+      - "lnsmpp.tptoggle"
+      - "lnsmpp.back"
 
   moderator:
     prefix: "<light_purple>[MOD]</light_purple> "

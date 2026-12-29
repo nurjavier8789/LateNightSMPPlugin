@@ -7,29 +7,28 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import id.my.nurjavier1660.LNSMPPlugin.commands.BackCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.ChatCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.CustomCraftCommand;
-import id.my.nurjavier1660.LNSMPPlugin.commands.DelHomeCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.DisposalCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.EnderChestCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.FlyCommand;
-import id.my.nurjavier1660.LNSMPPlugin.commands.HomeCommand;
-import id.my.nurjavier1660.LNSMPPlugin.commands.HomesCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.LocationCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.PingCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.RoleCommand;
-import id.my.nurjavier1660.LNSMPPlugin.commands.SetHomeCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.ShopCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.ShoutCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.SitCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.VanishCommand;
 import id.my.nurjavier1660.LNSMPPlugin.managers.RoleManager;
+import id.my.nurjavier1660.LNSMPPlugin.managers.BackManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.ChatChannelManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.CountdownManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.DeathManager;
 import id.my.nurjavier1660.LNSMPPlugin.commands._MainCommand;
 import id.my.nurjavier1660.LNSMPPlugin.utils.PlaceholderUtil;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import id.my.nurjavier1660.LNSMPPlugin.listeners.BackListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ChatListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.CustomCraftListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.RoleListener;
@@ -52,9 +51,20 @@ import id.my.nurjavier1660.LNSMPPlugin.managers.ServerLinkManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.SitManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.SpecialItemManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.TabManager;
+import id.my.nurjavier1660.LNSMPPlugin.managers.TpaManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.VanishManager;
 import id.my.nurjavier1660.LNSMPPlugin.commands.economy.EcoCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.economy.PayCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.home.DelHomeCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.home.HomeCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.home.HomesCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.home.SetHomeCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.tpa.TpAcceptCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.tpa.TpDenyCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.tpa.TpToggleCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.tpa.TpaCancelCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.tpa.TpaCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.tpa.TpaHereCommand;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ScoreboardListener;
 import id.my.nurjavier1660.LNSMPPlugin.commands.economy.BalanceCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.economy.BalanceTopCommand;
@@ -75,6 +85,8 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
     private VanishManager vanishManager;
     private FlyManager flyManager;
     private HomeManager homeManager;
+    private TpaManager tpaManager;
+    private BackManager backManager;
     private _MainCommand mainCommand;
 
     @Override
@@ -97,6 +109,8 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         this.vanishManager = new VanishManager(this);
         this.flyManager = new FlyManager();
         this.homeManager = new HomeManager(this);
+        this.tpaManager = new TpaManager(this, vanishManager);
+        this.backManager = new BackManager();
         
         this.serverLinkManager = new ServerLinkManager(this);
         this.serverLinkManager.loadLinks();
@@ -119,13 +133,14 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(shopListener, this);
         getServer().getPluginManager().registerEvents(new ElytraListener(this), this);
         getServer().getPluginManager().registerEvents(new TabListener(tabManager), this);
-        getServer().getPluginManager().registerEvents(new JoinQuitListener(this, vanishManager, flyManager), this);
+        getServer().getPluginManager().registerEvents(new JoinQuitListener(this, vanishManager, flyManager, tpaManager), this);
         getServer().getPluginManager().registerEvents(new TreeCapicatorListener(specialItemManager), this);
         getServer().getPluginManager().registerEvents(new GrapplingHookListener(specialItemManager), this);
         getServer().getPluginManager().registerEvents(new LeafBroomListener(specialItemManager), this);
         getServer().getPluginManager().registerEvents(customCraftListener, this);
         getServer().getPluginManager().registerEvents(new SitListener(sitManager), this);
         getServer().getPluginManager().registerEvents(new VanishListener(vanishManager), this);
+        getServer().getPluginManager().registerEvents(new BackListener(backManager), this);
         
         registerCommand("ping", "Mengecek latensi koneksi", new PingCommand());
         registerCommand("role", "Mengelola role dan permission pemain", new RoleCommand(roleManager));
@@ -140,6 +155,7 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         registerCommand("enderchest", "Membuka Ender Chest", List.of("ec", "echest"), new EnderChestCommand());
         registerCommand("vanish", "Menghilang dari pandangan pemain lain (Admin/Mod)", new VanishCommand(vanishManager));
         registerCommand("fly", "Mengaktifkan atau menonaktifkan mode terbang", new FlyCommand(flyManager));
+        registerCommand("back", "Kembali ke lokasi sebelum teleport atau lokasi kematian terakhir", new BackCommand(backManager));
 
         registerCommand("spawn", "Teleport ke titik spawn server", new LocationCommand(locationManager, "spawn"));
         registerCommand("setspawn", "Mengatur titik spawn server (Admin)", new LocationCommand(locationManager, "setspawn"));
@@ -154,6 +170,13 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         registerCommand("home", "Teleport ke home", new HomeCommand(homeManager));
         registerCommand("homes", "Melihat daftar home", new HomesCommand(homeManager));
         registerCommand("delhome", "Menghapus home", new DelHomeCommand(homeManager));
+
+        registerCommand("tpa", "Mengirim permintaan teleport ke pemain lain", new TpaCommand(tpaManager));
+        registerCommand("tpahere", "Meminta pemain lain teleport ke lokasimu", new TpaHereCommand(tpaManager));
+        registerCommand("tpaccept", "Menerima permintaan teleport", new TpAcceptCommand(tpaManager));
+        registerCommand("tpdeny", "Menolak permintaan teleport", new TpDenyCommand(tpaManager));
+        registerCommand("tpacancel", "Membatalkan permintaan teleport yang dikirim", new TpaCancelCommand(tpaManager));
+        registerCommand("tptoggle", "Mengaktifkan/menonaktifkan permintaan TPA masuk", new TpToggleCommand(tpaManager));
 
         registerCommand("chat", "Mengganti channel chat atau mengirim pesan ke channel tertentu", new ChatCommand(chatChannelManager, chatListener));
         registerCommand("shout", "Mengirim pesan ke seluruh world", new ShoutCommand(chatListener));
@@ -170,6 +193,14 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (backManager != null) {
+            backManager.clearAll();
+        }
+
+        if (tpaManager != null) {
+            tpaManager.clearAll();
+        }
+
         if (vanishManager != null) {
             vanishManager.clearAll();
         }
