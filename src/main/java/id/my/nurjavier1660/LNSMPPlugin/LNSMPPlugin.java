@@ -9,11 +9,20 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import id.my.nurjavier1660.LNSMPPlugin.commands.ChatCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.CustomCraftCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.DelHomeCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.DisposalCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.EnderChestCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.FlyCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.HomeCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.HomesCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.LocationCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.PingCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.RoleCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.SetHomeCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.ShopCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.ShoutCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.SitCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.VanishCommand;
 import id.my.nurjavier1660.LNSMPPlugin.managers.RoleManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.ChatChannelManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.CountdownManager;
@@ -25,10 +34,14 @@ import id.my.nurjavier1660.LNSMPPlugin.listeners.ChatListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.CustomCraftListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.RoleListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ShopListener;
+import id.my.nurjavier1660.LNSMPPlugin.listeners.SitListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.TabListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.TreeCapicatorListener;
+import id.my.nurjavier1660.LNSMPPlugin.listeners.VanishListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.DeathListener;
 import id.my.nurjavier1660.LNSMPPlugin.managers.EconomyManager;
+import id.my.nurjavier1660.LNSMPPlugin.managers.FlyManager;
+import id.my.nurjavier1660.LNSMPPlugin.managers.HomeManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.LocationManager;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ElytraListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.GrapplingHookListener;
@@ -36,8 +49,10 @@ import id.my.nurjavier1660.LNSMPPlugin.listeners.JoinQuitListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.LeafBroomListener;
 import id.my.nurjavier1660.LNSMPPlugin.managers.ScoreboardManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.ServerLinkManager;
+import id.my.nurjavier1660.LNSMPPlugin.managers.SitManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.SpecialItemManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.TabManager;
+import id.my.nurjavier1660.LNSMPPlugin.managers.VanishManager;
 import id.my.nurjavier1660.LNSMPPlugin.commands.economy.EcoCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.economy.PayCommand;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ScoreboardListener;
@@ -56,6 +71,10 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
     private SpecialItemManager specialItemManager;
     private ChatChannelManager chatChannelManager;
     private CountdownManager countdownManager;
+    private SitManager sitManager;
+    private VanishManager vanishManager;
+    private FlyManager flyManager;
+    private HomeManager homeManager;
     private _MainCommand mainCommand;
 
     @Override
@@ -74,6 +93,10 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         this.locationManager = new LocationManager(this);
         this.specialItemManager = new SpecialItemManager(this);
         this.chatChannelManager = new ChatChannelManager();
+        this.sitManager = new SitManager();
+        this.vanishManager = new VanishManager(this);
+        this.flyManager = new FlyManager();
+        this.homeManager = new HomeManager(this);
         
         this.serverLinkManager = new ServerLinkManager(this);
         this.serverLinkManager.loadLinks();
@@ -96,11 +119,13 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(shopListener, this);
         getServer().getPluginManager().registerEvents(new ElytraListener(this), this);
         getServer().getPluginManager().registerEvents(new TabListener(tabManager), this);
-        getServer().getPluginManager().registerEvents(new JoinQuitListener(this), this);
+        getServer().getPluginManager().registerEvents(new JoinQuitListener(this, vanishManager, flyManager), this);
         getServer().getPluginManager().registerEvents(new TreeCapicatorListener(specialItemManager), this);
         getServer().getPluginManager().registerEvents(new GrapplingHookListener(specialItemManager), this);
         getServer().getPluginManager().registerEvents(new LeafBroomListener(specialItemManager), this);
         getServer().getPluginManager().registerEvents(customCraftListener, this);
+        getServer().getPluginManager().registerEvents(new SitListener(sitManager), this);
+        getServer().getPluginManager().registerEvents(new VanishListener(vanishManager), this);
         
         registerCommand("ping", "Mengecek latensi koneksi", new PingCommand());
         registerCommand("role", "Mengelola role dan permission pemain", new RoleCommand(roleManager));
@@ -110,6 +135,11 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         registerCommand("baltop", "Menampilkan peringkat saldo pemain tertinggi", List.of("balancetop"), new BalanceTopCommand(economyManager));
         registerCommand("shop", "Membuat toko Chest Shop lewat command", new ShopCommand(shopListener));
         registerCommand("craft", "Membuka menu Custom Crafting", new CustomCraftCommand(customCraftListener));
+        registerCommand("sit", "Duduk di lokasi saat ini", new SitCommand(sitManager));
+        registerCommand("disposal", "Membuka tempat sampah untuk membuang item", List.of("trash", "bin"), new DisposalCommand());
+        registerCommand("enderchest", "Membuka Ender Chest", List.of("ec", "echest"), new EnderChestCommand());
+        registerCommand("vanish", "Menghilang dari pandangan pemain lain (Admin/Mod)", new VanishCommand(vanishManager));
+        registerCommand("fly", "Mengaktifkan atau menonaktifkan mode terbang", new FlyCommand(flyManager));
 
         registerCommand("spawn", "Teleport ke titik spawn server", new LocationCommand(locationManager, "spawn"));
         registerCommand("setspawn", "Mengatur titik spawn server (Admin)", new LocationCommand(locationManager, "setspawn"));
@@ -119,6 +149,11 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         registerCommand("setwarp", "Membuat atau memperbarui lokasi warp (Admin)", new LocationCommand(locationManager, "setwarp"));
         registerCommand("delwarp", "Menghapus lokasi warp (Admin)", new LocationCommand(locationManager, "delwarp"));
         registerCommand("warps", "Menampilkan daftar warp", new LocationCommand(locationManager, "warps"));
+
+        registerCommand("sethome", "Menyimpan lokasi home", new SetHomeCommand(homeManager));
+        registerCommand("home", "Teleport ke home", new HomeCommand(homeManager));
+        registerCommand("homes", "Melihat daftar home", new HomesCommand(homeManager));
+        registerCommand("delhome", "Menghapus home", new DelHomeCommand(homeManager));
 
         registerCommand("chat", "Mengganti channel chat atau mengirim pesan ke channel tertentu", new ChatCommand(chatChannelManager, chatListener));
         registerCommand("shout", "Mengirim pesan ke seluruh world", new ShoutCommand(chatListener));
@@ -135,6 +170,14 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (vanishManager != null) {
+            vanishManager.clearAll();
+        }
+
+        if (sitManager != null) {
+            sitManager.clearAll();
+        }
+
         if (mainCommand != null) {
             mainCommand.getRestartServerCommand().cancelTask();
         }
@@ -223,5 +266,9 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
 
     public TabManager getTabManager() {
         return tabManager;
+    }
+
+    public HomeManager getHomeManager() {
+        return homeManager;
     }
 }

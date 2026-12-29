@@ -3,7 +3,6 @@ package id.my.nurjavier1660.LNSMPPlugin.commands.economy;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.UUID;
 
 import org.bukkit.Bukkit;
@@ -30,7 +29,7 @@ public class BalanceTopCommand implements BasicCommand {
     @Override
     public void execute(@NotNull CommandSourceStack stack, @NotNull String[] args) {
         CommandSender sender = stack.getSender();
-        List<?> sorted = economyManager.getTopBalances();
+        List<Map.Entry<UUID, Long>> sorted = economyManager.getTopBalances();
 
         if (sorted.isEmpty()) {
             MessageUtil.sendWarn(sender, "Belum ada data saldo pemain.");
@@ -54,7 +53,7 @@ public class BalanceTopCommand implements BasicCommand {
         int startIndex = (page - 1) * ITEMS_PER_PAGE;
         int endIndex = Math.min(startIndex + ITEMS_PER_PAGE, sorted.size());
 
-        long totalServerBalance = sorted.stream().mapToLong(value -> ((Entry<UUID,Long>) value).getValue()).sum();
+        long totalServerBalance = sorted.stream().mapToLong(Map.Entry::getValue).sum();
 
         Component header = mm.deserialize(
                 "<aqua> ---- <yellow>Peringkat saldo terbanyak LNSMP</yellow> -- <yellow>Hal. " + page + "/" + totalPages + "</yellow> ---- </aqua>"
@@ -65,7 +64,7 @@ public class BalanceTopCommand implements BasicCommand {
         ));
 
         for (int i = startIndex; i < endIndex; i++) {
-            Map.Entry<UUID, Long> entry = (Entry<UUID, Long>) sorted.get(i);
+            Map.Entry<UUID, Long> entry = sorted.get(i);
             int rank = i + 1;
 
             OfflinePlayer offlinePlayer = Bukkit.getOfflinePlayer(entry.getKey());

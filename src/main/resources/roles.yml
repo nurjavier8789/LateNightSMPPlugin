@@ -2,7 +2,11 @@ roles:
   default:
     prefix: "<gray>[Player]</gray> "
     permissions:
-      - "lnsmpp.command.halo"
+      - "lnsmpp.enderchest"
+      - "lnsmpp.command.disposal"
+      - "lnsmpp.home"
+      - "lnsmpp.sethome"
+      - "lnsmpp.delhome"
 
   moderator:
     prefix: "<light_purple>[MOD]</light_purple> "
@@ -13,6 +17,8 @@ roles:
       - "lnsmpp.admin.manage_role.check"
       - "lnsmpp.admin.manage_role.reload"
       - "lnsmpp.admin.warp"
+      - "lnsmpp.admin.vanish"
+      - "lnsmpp.admin.fly"
       - "lnsmpp.chat.mod"
       - "minecraft.command.kick"
       - "minecraft.command.time"
@@ -31,6 +37,10 @@ roles:
       - "lnsmpp.admin.restartserver"
       - "lnsmpp.admin.specialitem"
       - "lnsmpp.admin.countdown"
+      - "lnsmpp.admin.enderchest.others"
+      - "lnsmpp.admin.vanish.see"
+      - "lnsmpp.admin.fly.others"
+      - "lnsmpp.admin.migrate"
       - "minecraft.command.ban"
       - "minecraft.command.ban-ip"
       - "minecraft.command.difficulty"

@@ -13,12 +13,14 @@ public class _MainCommand {
     private final ReloadCommand reloadCommand;
     private final SpecialItemCommand specialItemCommand;
     private final CountdownCommand countdownCommand;
+    private final MigrateCommand migrateCommand;
 
     public _MainCommand(LNSMPPlugin plugin) {
         this.restartServerCommand = new RestartServerCommand(plugin);
         this.reloadCommand = new ReloadCommand(plugin);
         this.specialItemCommand = new SpecialItemCommand(plugin.getSpecialItemManager());
         this.countdownCommand = new CountdownCommand(plugin.getCountdownManager());
+        this.migrateCommand = new MigrateCommand(plugin, plugin.getHomeManager());
     }
 
     public RestartServerCommand getRestartServerCommand() {
@@ -30,6 +32,7 @@ public class _MainCommand {
                 .then(wrapBasicCommand("reload", reloadCommand))
                 .then(wrapBasicCommand("restartserver", restartServerCommand))
                 .then(wrapBasicCommand("specialitem", specialItemCommand))
+                .then(wrapBasicCommand("migrate", migrateCommand))
                 .then(countdownCommand.buildBrigadier());
     }
 
