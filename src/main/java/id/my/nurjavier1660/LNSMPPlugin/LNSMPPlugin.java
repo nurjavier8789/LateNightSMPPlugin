@@ -14,6 +14,7 @@ import id.my.nurjavier1660.LNSMPPlugin.commands.DisposalCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.EnderChestCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.FlyCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.LocationCommand;
+import id.my.nurjavier1660.LNSMPPlugin.commands.MailCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.PingCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.RoleCommand;
 import id.my.nurjavier1660.LNSMPPlugin.commands.ShopCommand;
@@ -42,10 +43,12 @@ import id.my.nurjavier1660.LNSMPPlugin.managers.EconomyManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.FlyManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.HomeManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.LocationManager;
+import id.my.nurjavier1660.LNSMPPlugin.managers.MailManager;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.ElytraListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.GrapplingHookListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.JoinQuitListener;
 import id.my.nurjavier1660.LNSMPPlugin.listeners.LeafBroomListener;
+import id.my.nurjavier1660.LNSMPPlugin.listeners.MailListener;
 import id.my.nurjavier1660.LNSMPPlugin.managers.ScoreboardManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.ServerLinkManager;
 import id.my.nurjavier1660.LNSMPPlugin.managers.SitManager;
@@ -87,6 +90,7 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
     private HomeManager homeManager;
     private TpaManager tpaManager;
     private BackManager backManager;
+    private MailManager mailManager;
     private _MainCommand mainCommand;
 
     @Override
@@ -111,6 +115,7 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         this.homeManager = new HomeManager(this);
         this.tpaManager = new TpaManager(this, vanishManager);
         this.backManager = new BackManager();
+        this.mailManager = new MailManager(this);
         
         this.serverLinkManager = new ServerLinkManager(this);
         this.serverLinkManager.loadLinks();
@@ -141,6 +146,7 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(new SitListener(sitManager), this);
         getServer().getPluginManager().registerEvents(new VanishListener(vanishManager), this);
         getServer().getPluginManager().registerEvents(new BackListener(backManager), this);
+        getServer().getPluginManager().registerEvents(new MailListener(this, mailManager), this);
         
         registerCommand("ping", "Mengecek latensi koneksi", new PingCommand());
         registerCommand("role", "Mengelola role dan permission pemain", new RoleCommand(roleManager));
@@ -156,6 +162,7 @@ public final class LNSMPPlugin extends JavaPlugin implements Listener {
         registerCommand("vanish", "Menghilang dari pandangan pemain lain (Admin/Mod)", new VanishCommand(vanishManager));
         registerCommand("fly", "Mengaktifkan atau menonaktifkan mode terbang", new FlyCommand(flyManager));
         registerCommand("back", "Kembali ke lokasi sebelum teleport atau lokasi kematian terakhir", new BackCommand(backManager));
+        registerCommand("mail", "Membuka kotak masuk mail", new MailCommand(this, mailManager));
 
         registerCommand("spawn", "Teleport ke titik spawn server", new LocationCommand(locationManager, "spawn"));
         registerCommand("setspawn", "Mengatur titik spawn server (Admin)", new LocationCommand(locationManager, "setspawn"));

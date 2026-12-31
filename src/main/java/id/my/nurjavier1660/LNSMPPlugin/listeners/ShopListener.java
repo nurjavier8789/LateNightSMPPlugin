@@ -64,6 +64,7 @@ public class ShopListener implements Listener {
     private final NamespacedKey KEY_PRICE;
     private final NamespacedKey KEY_ITEM;
     private final NamespacedKey KEY_ITEM_DATA;
+    private final NamespacedKey KEY_UNLIMITED;
 
     private enum EditMode { PRICE, AMOUNT, TRANSFER_OWNER }
     private record PendingEdit(Location signLocation, EditMode mode) {}
@@ -79,6 +80,7 @@ public class ShopListener implements Listener {
         this.KEY_PRICE = new NamespacedKey(plugin, "shop_price");
         this.KEY_ITEM = new NamespacedKey(plugin, "shop_item");
         this.KEY_ITEM_DATA = new NamespacedKey(plugin, "shop_item_data");
+        this.KEY_UNLIMITED = new NamespacedKey(plugin, "shop_unlimited");
     }
 
     @EventHandler
@@ -87,7 +89,12 @@ public class ShopListener implements Listener {
         PlainTextComponentSerializer plain = PlainTextComponentSerializer.plainText();
 
         String line0 = event.line(0) != null ? plain.serialize(event.line(0)).trim() : "";
-        if (!line0.equalsIgnoreCase("[Shop]")) {
+        boolean isAdminSign = line0.equalsIgnoreCase("[AdminShop]");
+        if (!line0.equalsIgnoreCase("[Shop]") && !isAdminSign) {
+            return;
+        }
+        if (isAdminSign && !player.hasPermission("lnsmpp.admin.shop.bypass")) {
+            MessageUtil.sendError(player, "Kamu tidak memiliki izin untuk membuat Admin Shop!");
             return;
         }
 
@@ -150,6 +157,9 @@ public class ShopListener implements Listener {
             pdc.set(KEY_TYPE, PersistentDataType.STRING, shopType);
             pdc.set(KEY_AMOUNT, PersistentDataType.INTEGER, amount);
             pdc.set(KEY_PRICE, PersistentDataType.LONG, price);
+            if (isAdminSign) {
+                pdc.set(KEY_UNLIMITED, PersistentDataType.BYTE, (byte) 1);
+            }
             if (isPending) {
                 pdc.set(KEY_ITEM, PersistentDataType.STRING, "PENDING");
             } else {
@@ -162,7 +172,9 @@ public class ShopListener implements Listener {
         String typeLabel = shopType.equals("B") ? "Beli: " : "Jual: ";
         NamedTextColor priceColor = shopType.equals("B") ? NamedTextColor.GREEN : NamedTextColor.GOLD;
 
-        event.line(0, Component.text(player.getName(), NamedTextColor.AQUA));
+        event.line(0, isAdminSign
+                ? Component.text("[Admin Shop]", NamedTextColor.GOLD)
+                : Component.text(player.getName(), NamedTextColor.AQUA));
 
         if (isPending) {
             event.line(1, Component.text(amount + "x ???", NamedTextColor.YELLOW));
@@ -173,7 +185,7 @@ public class ShopListener implements Listener {
             int stock = countMatchingItems(chest.getInventory(), templateItem);
             event.line(1, Component.text(amount + "x " + getItemDisplayName(templateItem), NamedTextColor.YELLOW));
             event.line(2, Component.text(typeLabel + economyManager.formatRupiah(price), priceColor));
-            event.line(3, formatStockComponent(stock, amount));
+            event.line(3, isAdminSign ? formatUnlimitedStock() : formatStockComponent(stock, amount));
             MessageUtil.sendSuccess(player, "Toko berhasil dibuat untuk " + amount + "x " + getItemDisplayName(templateItem)
                     + " (" + typeLabel + economyManager.formatRupiah(price) + ").");
         }
@@ -245,8 +257,12 @@ public class ShopListener implements Listener {
 
                 SignSide front = sign.getSide(Side.FRONT);
                 front.line(1, Component.text(amount + "x " + getItemDisplayName(templateItem), NamedTextColor.YELLOW));
-                int stock = countMatchingItems(chest.getInventory(), templateItem);
-                front.line(3, formatStockComponent(stock, amount));
+                if (isUnlimitedShop(sign)) {
+                    front.line(3, formatUnlimitedStock());
+                } else {
+                    int stock = countMatchingItems(chest.getInventory(), templateItem);
+                    front.line(3, formatStockComponent(stock, amount));
+                }
                 sign.update();
 
                 String typeLabel = "B".equals(shopType) ? "Beli: " : "Jual: ";
@@ -303,18 +319,19 @@ public class ShopListener implements Listener {
                 return;
             }
 
+            boolean unlimited = isUnlimitedShop(sign);
             if ("B".equals(shopType)) {
                 if (player.isSneaking()) {
                     sendShopInfoChat(player, ownerId, chest, templateItem, amount, price, shopType);
                     return;
                 }
-                success = handleBuy(player, ownerId, chest, templateItem, amount, price);
+                success = handleBuy(player, ownerId, chest, templateItem, amount, price, unlimited);
             } else if ("S".equals(shopType)) {
                 if (player.isSneaking()) {
                     sendShopInfoChat(player, ownerId, chest, templateItem, amount, price, shopType);
                     return;
                 }
-                success = handleSell(player, ownerId, chest, templateItem, amount, price);
+                success = handleSell(player, ownerId, chest, templateItem, amount, price, unlimited);
             }
 
             if (success) {
@@ -325,6 +342,15 @@ public class ShopListener implements Listener {
 
     @EventHandler
     public void onInventoryClose(InventoryCloseEvent event) {
+        if (event.getPlayer() instanceof Player player
+                && event.getView() instanceof AnvilView anvil
+                && pendingEdit.remove(player.getUniqueId()) != null) {
+            anvil.setItem(0, null);
+            anvil.setItem(1, null);
+            anvil.setItem(2, null);
+            return;
+        }
+        
         Chest targetChest = null;
         if (event.getInventory().getHolder() instanceof Chest chest) {
             targetChest = chest;
@@ -526,14 +552,14 @@ public class ShopListener implements Listener {
         player.openInventory(anvil);
     }
 
-    private boolean handleBuy(Player buyer, UUID ownerId, Chest chest, ItemStack templateItem, int amount, long price) {
+    private boolean handleBuy(Player buyer, UUID ownerId, Chest chest, ItemStack templateItem, int amount, long price, boolean isUnlimited) {
         if (!economyManager.hasBalance(buyer.getUniqueId(), price)) {
             MessageUtil.sendError(buyer, "Saldo kamu tidak mencukupi! Dibutuhkan: " + economyManager.formatRupiah(price));
             return false;
         }
 
         Inventory chestInv = chest.getInventory();
-        if (countMatchingItems(chestInv, templateItem) < amount) {
+        if (!isUnlimited && countMatchingItems(chestInv, templateItem) < amount) {
             MessageUtil.sendError(buyer, "Stok toko sedang habis!");
             return false;
         }
@@ -543,27 +569,36 @@ public class ShopListener implements Listener {
             return false;
         }
 
-        if (!economyManager.transfer(buyer.getUniqueId(), ownerId, price)) {
-            MessageUtil.sendError(buyer, "Transaksi gagal. Silakan coba lagi.");
-            return false;
+        if (isUnlimited) {
+            if (!economyManager.removeBalance(buyer.getUniqueId(), price)) {
+                MessageUtil.sendError(buyer, "Transaksi gagal. Silakan coba lagi.");
+                return false;
+            }
+        } else {
+            if (!economyManager.transfer(buyer.getUniqueId(), ownerId, price)) {
+                MessageUtil.sendError(buyer, "Transaksi gagal. Silakan coba lagi.");
+                return false;
+            }
+            removeMatchingItems(chestInv, templateItem, amount);
         }
 
-        removeMatchingItems(chestInv, templateItem, amount);
         giveItems(buyer.getInventory(), templateItem, amount);
 
         String formattedPrice = economyManager.formatRupiah(price);
         String itemLabel = amount + "x " + getItemDisplayName(templateItem);
         MessageUtil.sendSuccess(buyer, "Kamu membeli " + itemLabel + " seharga " + formattedPrice + ".");
 
-        Player owner = Bukkit.getPlayer(ownerId);
-        if (owner != null) {
-            MessageUtil.sendSuccess(owner, buyer.getName() + " membeli " + itemLabel + " dari tokomu (+" + formattedPrice + ").");
+        if (!isUnlimited) {
+            Player owner = Bukkit.getPlayer(ownerId);
+            if (owner != null) {
+                MessageUtil.sendSuccess(owner, buyer.getName() + " membeli " + itemLabel + " dari tokomu (+" + formattedPrice + ").");
+            }
         }
         return true;
     }
 
-    private boolean handleSell(Player seller, UUID ownerId, Chest chest, ItemStack templateItem, int amount, long price) {
-        if (!economyManager.hasBalance(ownerId, price)) {
+    private boolean handleSell(Player seller, UUID ownerId, Chest chest, ItemStack templateItem, int amount, long price, boolean isUnlimited) {
+        if (!isUnlimited && !economyManager.hasBalance(ownerId, price)) {
             MessageUtil.sendError(seller, "Pemilik toko tidak memiliki cukup saldo untuk membeli item ini.");
             return false;
         }
@@ -574,31 +609,40 @@ public class ShopListener implements Listener {
         }
 
         Inventory chestInv = chest.getInventory();
-        if (!canFit(chestInv, templateItem, amount)) {
+        if (!isUnlimited && !canFit(chestInv, templateItem, amount)) {
             MessageUtil.sendError(seller, "Peti toko sedang penuh!");
             return false;
         }
 
-        if (!economyManager.transfer(ownerId, seller.getUniqueId(), price)) {
-            MessageUtil.sendError(seller, "Transaksi gagal. Silakan coba lagi.");
-            return false;
+        if (isUnlimited) {
+            if (!economyManager.addBalance(seller.getUniqueId(), price)) {
+                MessageUtil.sendError(seller, "Transaksi gagal. Silakan coba lagi.");
+                return false;
+            }
+        } else {
+            if (!economyManager.transfer(ownerId, seller.getUniqueId(), price)) {
+                MessageUtil.sendError(seller, "Transaksi gagal. Silakan coba lagi.");
+                return false;
+            }
+            giveItems(chestInv, templateItem, amount);
         }
 
         removeMatchingItems(seller.getInventory(), templateItem, amount);
-        giveItems(chestInv, templateItem, amount);
 
         String formattedPrice = economyManager.formatRupiah(price);
         String itemLabel = amount + "x " + getItemDisplayName(templateItem);
         MessageUtil.sendSuccess(seller, "Kamu menjual " + itemLabel + " seharga " + formattedPrice + ".");
 
-        Player owner = Bukkit.getPlayer(ownerId);
-        if (owner != null) {
-            MessageUtil.sendSuccess(owner, seller.getName() + " menjual " + itemLabel + " ke tokomu (-" + formattedPrice + ").");
+        if (!isUnlimited) {
+            Player owner = Bukkit.getPlayer(ownerId);
+            if (owner != null) {
+                MessageUtil.sendSuccess(owner, seller.getName() + " menjual " + itemLabel + " ke tokomu (-" + formattedPrice + ").");
+            }
         }
         return true;
     }
 
-    public boolean createShopFromCommand(Player player, Block chestBlock, BlockFace face, int amount, long price, String shopType, ItemStack handItem) {
+    public boolean createShopFromCommand(Player player, Block chestBlock, BlockFace face, int amount, long price, String shopType, ItemStack handItem, boolean isUnlimited) {
         if (!(chestBlock.getState() instanceof Chest chest)) {
             MessageUtil.sendError(player, "Target blok bukan sebuah Chest!");
             return false;
@@ -642,6 +686,9 @@ public class ShopListener implements Listener {
         pdc.set(KEY_TYPE, PersistentDataType.STRING, shopType);
         pdc.set(KEY_AMOUNT, PersistentDataType.INTEGER, amount);
         pdc.set(KEY_PRICE, PersistentDataType.LONG, price);
+        if (isUnlimited) {
+            pdc.set(KEY_UNLIMITED, PersistentDataType.BYTE, (byte) 1);
+        }
 
         if (isPending) {
             pdc.set(KEY_ITEM, PersistentDataType.STRING, "PENDING");
@@ -654,7 +701,9 @@ public class ShopListener implements Listener {
         String typeLabel = "B".equals(shopType) ? "Beli: " : "Jual: ";
         NamedTextColor priceColor = "B".equals(shopType) ? NamedTextColor.GREEN : NamedTextColor.GOLD;
 
-        front.line(0, Component.text(player.getName(), NamedTextColor.AQUA));
+        front.line(0, isUnlimited
+                ? Component.text("[Admin Shop]", NamedTextColor.GOLD)
+                : Component.text(player.getName(), NamedTextColor.AQUA));
         front.line(2, Component.text(typeLabel + economyManager.formatRupiah(price), priceColor));
 
         if (isPending) {
@@ -665,11 +714,57 @@ public class ShopListener implements Listener {
         } else {
             int stock = countMatchingItems(chest.getInventory(), templateItem);
             front.line(1, Component.text(amount + "x " + getItemDisplayName(templateItem), NamedTextColor.YELLOW));
-            front.line(3, formatStockComponent(stock, amount));
+            front.line(3, isUnlimited ? formatUnlimitedStock() : formatStockComponent(stock, amount));
             sign.update();
-            MessageUtil.sendSuccess(player, "Toko berhasil dibuat untuk " + amount + "x " + getItemDisplayName(templateItem) + " (" + typeLabel + economyManager.formatRupiah(price) + ")!");
+            MessageUtil.sendSuccess(player, (isUnlimited ? "Admin Shop (Unlimited)" : "Toko")
+                    + " berhasil dibuat untuk " + amount + "x " + getItemDisplayName(templateItem)
+                    + " (" + typeLabel + economyManager.formatRupiah(price) + ")!");
         }
 
+        return true;
+    }
+
+    public boolean toggleUnlimitedFromCommand(Player player, Block chestBlock) {
+        Sign sign = getAttachedShopSign(chestBlock);
+        if (sign == null) {
+            MessageUtil.sendError(player, "Chest ini belum memiliki Sign toko!");
+            return false;
+        }
+
+        PersistentDataContainer pdc = sign.getPersistentDataContainer();
+        boolean newState = !isUnlimitedShop(sign);
+
+        if (newState) {
+            pdc.set(KEY_UNLIMITED, PersistentDataType.BYTE, (byte) 1);
+        } else {
+            pdc.remove(KEY_UNLIMITED);
+        }
+
+        SignSide front = sign.getSide(Side.FRONT);
+        UUID ownerId = getShopOwner(sign);
+        String ownerName = (ownerId != null && Bukkit.getOfflinePlayer(ownerId).getName() != null)
+                ? Bukkit.getOfflinePlayer(ownerId).getName()
+                : "Unknown";
+
+        front.line(0, newState
+                ? Component.text("[Admin Shop]", NamedTextColor.GOLD)
+                : Component.text(ownerName, NamedTextColor.AQUA));
+
+        String itemName = pdc.getOrDefault(KEY_ITEM, PersistentDataType.STRING, "PENDING");
+        if (!"PENDING".equals(itemName)) {
+            ItemStack templateItem = getTemplateItem(pdc, itemName);
+            int amount = pdc.getOrDefault(KEY_AMOUNT, PersistentDataType.INTEGER, 1);
+            if (newState) {
+                front.line(3, formatUnlimitedStock());
+            } else if (templateItem != null && chestBlock.getState() instanceof Chest chest) {
+                int stock = countMatchingItems(chest.getInventory(), templateItem);
+                front.line(3, formatStockComponent(stock, amount));
+            }
+        }
+        sign.update();
+
+        String status = newState ? "<green>AKTIF</green>" : "<red>NONAKTIF</red>";
+        MessageUtil.sendSuccess(player, "Mode Unlimited toko sekarang " + status + ".");
         return true;
     }
 
@@ -801,10 +896,14 @@ public class ShopListener implements Listener {
 
                 if (templateItem != null && !"PENDING".equals(itemName)) {
                     front.line(1, Component.text(newAmount + "x " + getItemDisplayName(templateItem), NamedTextColor.YELLOW));
-                    Chest chest = getAttachedChest(sign.getBlock());
-                    if (chest != null) {
-                        int stock = countMatchingItems(chest.getInventory(), templateItem);
-                        front.line(3, formatStockComponent(stock, newAmount));
+                    if (isUnlimitedShop(sign)) {
+                        front.line(3, formatUnlimitedStock());
+                    } else {
+                        Chest chest = getAttachedChest(sign.getBlock());
+                        if (chest != null) {
+                            int stock = countMatchingItems(chest.getInventory(), templateItem);
+                            front.line(3, formatStockComponent(stock, newAmount));
+                        }
                     }
                 } else {
                     front.line(1, Component.text(newAmount + "x ???", NamedTextColor.YELLOW));
@@ -916,6 +1015,10 @@ public class ShopListener implements Listener {
         }
     }
 
+    private boolean isUnlimitedShop(Sign sign) {
+        return sign.getPersistentDataContainer().getOrDefault(KEY_UNLIMITED, PersistentDataType.BYTE, (byte) 0) == 1;
+    }
+
     private int countMatchingItems(Inventory inv, ItemStack template) {
         int count = 0;
         for (ItemStack slot : inv.getStorageContents()) {
@@ -976,10 +1079,18 @@ public class ShopListener implements Listener {
     }
 
     private void updateStockLine(Sign sign, Inventory chestInv, ItemStack templateItem, int amount) {
-        int stock = countMatchingItems(chestInv, templateItem);
         SignSide front = sign.getSide(Side.FRONT);
-        front.line(3, formatStockComponent(stock, amount));
+        if (isUnlimitedShop(sign)) {
+            front.line(3, formatUnlimitedStock());
+        } else {
+            int stock = countMatchingItems(chestInv, templateItem);
+            front.line(3, formatStockComponent(stock, amount));
+        }
         sign.update();
+    }
+
+    private Component formatUnlimitedStock() {
+        return Component.text("Stok: Unlimited", NamedTextColor.AQUA);
     }
 
     private Component formatStockComponent(int stock, int minAmount) {

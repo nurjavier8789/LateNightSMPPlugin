@@ -9,10 +9,12 @@ repositories {
     maven(url = "https://repo.papermc.io/repository/maven-public/") {
         name = "papermc"
     }
+    maven("https://repo.opencollab.dev/main/")
 }
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:26.2.build.+")
+    compileOnly("org.geysermc.floodgate:api:2.2.4-SNAPSHOT")
     // paperweight.paperDevBundle("26.2.build.+")
 }
 

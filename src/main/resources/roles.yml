@@ -16,6 +16,7 @@ roles:
       - "lnsmpp.tpdeny"
       - "lnsmpp.tptoggle"
       - "lnsmpp.back"
+      - "lnsmpp.mail"
 
   moderator:
     prefix: "<light_purple>[MOD]</light_purple> "
@@ -29,6 +30,7 @@ roles:
       - "lnsmpp.admin.vanish"
       - "lnsmpp.admin.fly"
       - "lnsmpp.chat.mod"
+      - "lnsmpp.mail.group.mod"
       - "minecraft.command.kick"
       - "minecraft.command.time"
       - "minecraft.command.tp"
@@ -50,6 +52,7 @@ roles:
       - "lnsmpp.admin.vanish.see"
       - "lnsmpp.admin.fly.others"
       - "lnsmpp.admin.migrate"
+      - "lnsmpp.admin.mail"
       - "minecraft.command.ban"
       - "minecraft.command.ban-ip"
       - "minecraft.command.difficulty"

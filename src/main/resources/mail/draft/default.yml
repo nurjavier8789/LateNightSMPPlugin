@@ -1,0 +1,34 @@
+# This is where you can make your own draft for mail
+# You can make another YAML file in this folder for another template draft
+
+# This is id. You can name it whatever you want
+id: 'your_mail_id'
+title: This is Title
+sender: Admin
+
+# There's only 2 type of target for now
+# all: Broadcast to all player online/offline
+# mod: Broadcast only to mod role only | Permission node: lnsmpp.mail.group.mod
+# Specific player: You can use in-game username as target. You can send more than one target.
+# Example:
+# target:
+#   - player1
+#   - player2
+target:
+  - all
+message: Mail body that have a loooooonggg wooorddd....
+
+# You can leave rewards part empty if you don't want give players  rewards and just information
+# There's 3 type of rewards
+# money: just input the amount. no need "material"/"id" option
+# item: Any minecraft item. Please use item ID name. Ex: "minecraft:diamond", just take "diamond"
+# specialitem: For item ID, you can check it on "/lnsmpp specialitem" and then press TAB
+rewards:
+  - type: money
+    amount: 100000
+  - type: item
+    material: diamond
+    amount: 32
+  - type: specialitem
+    id: treecapicator
+    amount: 1

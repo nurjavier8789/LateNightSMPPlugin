@@ -1,5 +1,6 @@
 package id.my.nurjavier1660.LNSMPPlugin.commands;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
@@ -19,6 +20,7 @@ import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 
 public class ShopCommand implements BasicCommand {
+    private static final String PERM_ADMIN = "lnsmpp.admin.shop.bypass";
     private final ShopListener shopListener;
 
     public ShopCommand(ShopListener shopListener) {
@@ -34,8 +36,36 @@ public class ShopCommand implements BasicCommand {
             return;
         }
 
+        if (args.length == 0) {
+            sendUsage(player);
+            return;
+        }
+
+        if (args[0].equalsIgnoreCase("unlimited")) {
+            if (!player.hasPermission(PERM_ADMIN)) {
+                MessageUtil.sendError(player, "Kamu tidak memiliki izin untuk mengubah mode unlimited toko.");
+                return;
+            }
+
+            RayTraceResult ray = player.rayTraceBlocks(5.0, FluidCollisionMode.NEVER);
+            if (ray == null || ray.getHitBlock() == null) {
+                MessageUtil.sendError(player, "Arahkan kursor ke sebuah Chest toko (maksimal 5 blok)!");
+                return;
+            }
+
+            Block targetBlock = ray.getHitBlock();
+            if (!(targetBlock.getState() instanceof Chest)) {
+                MessageUtil.sendError(player, "Blok yang kamu lihat bukan sebuah Chest!");
+                return;
+            }
+
+            shopListener.toggleUnlimitedFromCommand(player, targetBlock);
+            return;
+        }
+
+        // Sub-command: /shop create <jumlah> <harga> [B|S] [--unlimited]
         if (args.length < 3 || !args[0].equalsIgnoreCase("create")) {
-            MessageUtil.sendWarn(player, "Gunakan: /shop create <jumlah> <harga> [B|S]");
+            sendUsage(player);
             return;
         }
 
@@ -64,13 +94,22 @@ public class ShopCommand implements BasicCommand {
         }
 
         String shopType = "B";
-        if (args.length >= 4) {
-            String modeArg = args[3].toUpperCase();
-            if (!modeArg.equals("B") && !modeArg.equals("S")) {
-                MessageUtil.sendError(player, "Mode tidak valid! Gunakan 'B' (Beli) atau 'S' (Jual).");
+        boolean isUnlimited = false;
+
+        for (int i = 3; i < args.length; i++) {
+            String arg = args[i];
+            if (arg.equalsIgnoreCase("--unlimited")) {
+                if (!player.hasPermission(PERM_ADMIN)) {
+                    MessageUtil.sendError(player, "Kamu tidak memiliki izin untuk membuat toko unlimited.");
+                    return;
+                }
+                isUnlimited = true;
+            } else if (arg.equalsIgnoreCase("B") || arg.equalsIgnoreCase("S")) {
+                shopType = arg.toUpperCase();
+            } else {
+                MessageUtil.sendError(player, "Argumen tidak valid: '" + arg + "'. Gunakan 'B', 'S', atau '--unlimited'.");
                 return;
             }
-            shopType = modeArg;
         }
 
         RayTraceResult ray = player.rayTraceBlocks(5.0, FluidCollisionMode.NEVER);
@@ -88,16 +127,26 @@ public class ShopCommand implements BasicCommand {
         }
 
         ItemStack handItem = player.getInventory().getItemInMainHand();
-        shopListener.createShopFromCommand(player, targetBlock, hitFace, amount, price, shopType, handItem);
+        shopListener.createShopFromCommand(player, targetBlock, hitFace, amount, price, shopType, handItem, isUnlimited);
+    }
+
+    private void sendUsage(Player player) {
+        if (player.hasPermission(PERM_ADMIN)) {
+            MessageUtil.sendWarn(player, "Gunakan: /shop create <jumlah> <harga> [B|S] [--unlimited] atau /shop unlimited");
+        } else {
+            MessageUtil.sendWarn(player, "Gunakan: /shop create <jumlah> <harga> [B|S]");
+        }
     }
 
     @Override
     public @NotNull Collection<String> suggest(@NotNull CommandSourceStack stack, @NotNull String[] args) {
+        boolean isAdmin = stack.getSender().hasPermission(PERM_ADMIN);
+
         if (args.length <= 1) {
             String current = args.length == 1 ? args[0].toLowerCase() : "";
-            return List.of("create").stream()
-                    .filter(s -> s.startsWith(current))
-                    .toList();
+            List<String> subs = new ArrayList<>(List.of("create"));
+            if (isAdmin) subs.add("unlimited");
+            return subs.stream().filter(s -> s.startsWith(current)).toList();
         }
 
         if (args[0].equalsIgnoreCase("create")) {
@@ -112,8 +161,15 @@ public class ShopCommand implements BasicCommand {
                         .toList();
             }
             if (args.length == 4) {
-                return List.of("B", "S").stream()
+                List<String> opts = new ArrayList<>(List.of("B", "S"));
+                if (isAdmin) opts.add("--unlimited");
+                return opts.stream()
                         .filter(s -> s.toLowerCase().startsWith(args[3].toLowerCase()))
+                        .toList();
+            }
+            if (args.length == 5 && isAdmin && !args[3].equalsIgnoreCase("--unlimited")) {
+                return List.of("--unlimited").stream()
+                        .filter(s -> s.toLowerCase().startsWith(args[4].toLowerCase()))
                         .toList();
             }
         }
