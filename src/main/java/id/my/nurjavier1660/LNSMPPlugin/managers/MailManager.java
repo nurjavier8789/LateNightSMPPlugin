@@ -76,31 +76,7 @@ public class MailManager {
         File defaultFile = new File(draftFolder, "default.yml");
         if (defaultFile.exists()) return;
 
-        YamlConfiguration cfg = new YamlConfiguration();
-        cfg.set("id", "");
-        cfg.set("title", "Contoh Pesan");
-        cfg.set("sender", "Admin");
-        cfg.set("target", List.of("all"));
-        cfg.set("message", "Halo! Ini adalah isi pesan contoh dari file mail/draft/default.yml.");
-
-        List<Object> rewards = new ArrayList<>();
-        Map<String, Object> money = new HashMap<>();
-        money.put("type", "money");
-        money.put("amount", 100000);
-        rewards.add(money);
-
-        Map<String, Object> item = new HashMap<>();
-        item.put("type", "item");
-        item.put("material", "DIAMOND");
-        item.put("amount", 5);
-        rewards.add(item);
-
-        cfg.set("rewards", rewards);
-        try {
-            cfg.save(defaultFile);
-        } catch (IOException e) {
-            plugin.getLogger().severe("Gagal membuat contoh mail/draft/default.yml: " + e.getMessage());
-        }
+        plugin.saveResource("mail/draft/default.yml", false);
     }
 
     private File getPlayerFile(UUID uuid) {
